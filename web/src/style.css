@@ -910,6 +910,20 @@ summary {
 		width: 100px;
 	}
 }
+@media (max-width: 510px) {
+	.intro .actions {
+		width: 100%;
+		gap: 6px;
+	}
+	.intro .button {
+		flex: 1;
+		padding: 0 4px;
+		gap: 5px;
+	}
+	.intro .button span span {
+		display: none;
+	}
+}
 @media (max-width: 440px) {
 	.strategy > span,
 	.examples > span {

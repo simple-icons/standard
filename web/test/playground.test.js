@@ -205,9 +205,25 @@ test('standard preview and zoom follow the theme without recoloring area exports
 	await check(white, 'none');
 });
 
+test('Iconify loads on intent and waits for the picker to open before requesting icons', async t => {
+	const page = await openSite(t, {viewport: {width: 360, height: 800}});
+	await page.waitForSelector('#valid:visible');
+	const assets = () => page.evaluate(() => performance.getEntriesByType('resource')
+		.map(entry => new URL(entry.name).pathname)
+		.filter(path => path.startsWith('/assets/iconify-')));
+	t.assert.deepStrictEqual(await assets(), []);
+	t.assert.ok(await page.locator('#browse').isVisible());
+	await page.focus('#browse');
+	await page.waitForFunction(() => performance.getEntriesByType('resource').filter(entry => entry.name.includes('/assets/iconify-')).length >= 2);
+	const files = await assets();
+	t.assert.ok(files.some(path => path.endsWith('.js')));
+	t.assert.ok(files.some(path => path.endsWith('.css')));
+	t.assert.ok(await page.isHidden('#picker'));
+});
+
 test('Iconify picker browses arbitrary collections, searches and imports through the local converter', async t => {
 	const page = await openSite(t);
-	const names = Array.from({length: 25}, (_, i) => 'shape-' + String(i).padStart(2, '0'));
+	const names = Array.from({length: 240}, (_, i) => 'shape-' + String(i).padStart(3, '0'));
 	const line = {body: '<path d="M2 2H22" stroke="currentColor" fill="none"/>'};
 	const shapes = {
 		prefix: 'other',
@@ -220,15 +236,22 @@ test('Iconify picker browses arbitrary collections, searches and imports through
 		lucide: {name: 'Lucide', total: 1, samples: ['camera']},
 		other: {
 			name: 'New collection',
-			total: 25,
+			total: names.length,
 			author: {name: 'Test author'},
 			license: {title: 'MIT', url: 'https://example.org/license'},
 		},
 		backup: {name: 'Backup', total: 1},
 	};
+	const requested = new Set();
 	let isOffline = true;
 	await page.route('https://api.iconify.design/**', route => {
 		const {pathname, searchParams} = new URL(route.request().url());
+		if (pathname === '/other.json') {
+			for (const name of searchParams.get('icons').split(',')) {
+				requested.add(name);
+			}
+		}
+
 		if (isOffline || searchParams.get('prefix') === 'backup') {
 			return route.fulfill({status: 429});
 		}
@@ -240,7 +263,7 @@ test('Iconify picker browses arbitrary collections, searches and imports through
 				uncategorized: names.slice(23),
 				aliases: {mirror: names[0]},
 			},
-			'/search': {icons: searchParams.get('query') === 'shape' ? ['other:shape-01', 'lucide:camera'] : []},
+			'/search': {icons: searchParams.get('query') === 'shape' ? ['other:shape-001', 'lucide:camera'] : []},
 			'/lucide.json': {prefix: 'lucide', icons: {camera: line}},
 			'/other.json': shapes,
 		};
@@ -267,16 +290,30 @@ test('Iconify picker browses arbitrary collections, searches and imports through
 	await page.fill('#filter', 'new collection');
 	await page.click('#sets [title="other"]');
 	await page.waitForSelector('[title="other:mirror"]');
-	t.assert.strictEqual(await page.textContent('#matches'), '1–24 of 26');
-	await page.click('#next-page');
-	await page.click('[title="other:shape-24"]');
+	t.assert.strictEqual(await page.textContent('#matches'), '241 icons');
+	const grid = page.locator('#icon-grid');
+	const last = grid.locator('[title="other:shape-239"]');
+	t.assert.strictEqual(await last.count(), 0);
+	t.assert.ok(!requested.has('shape-239'));
+	isOffline = true;
+	await grid.evaluate(element => {
+		element.scrollTop = element.scrollHeight;
+	});
+	await page.waitForSelector('#matches button');
+	isOffline = false;
+	await page.click('#matches button');
+	await last.waitFor();
+	t.assert.ok(requested.has('shape-239'));
+	t.assert.strictEqual(await grid.locator('[title="other:mirror"]').count(), 0);
+	await last.click();
 	await page.waitForSelector('#valid:visible');
-	t.assert.match(await page.textContent('#code'), /<title>shape-24<\/title>/u);
-	t.assert.match(await page.textContent('#credit'), /other:shape-24 · Test author · MIT/u);
+	t.assert.match(await page.textContent('#code'), /<title>shape-239<\/title>/u);
+	t.assert.match(await page.textContent('#credit'), /other:shape-239 · Test author · MIT/u);
 	await page.click('#browse');
+	await last.waitFor();
 	await page.click('#all-sets');
 	await page.fill('#query', 'shape');
-	await page.waitForSelector('[title="other:shape-01"]');
+	await page.waitForSelector('[title="other:shape-001"]');
 	await page.waitForSelector('[title="lucide:camera"]');
 	await page.fill('#query', 'other:mirror');
 	await page.press('#query', 'Enter');

@@ -1,6 +1,7 @@
 import {getIconData} from '@iconify/utils/lib/icon-set/get-icon';
 import {iconToSVG} from '@iconify/utils/lib/svg/build';
 import {iconToHTML} from '@iconify/utils/lib/svg/html';
+import {iconGrid} from './icon-grid.ts';
 import './iconify.css';
 
 type Collection = {
@@ -18,7 +19,8 @@ type Index = {
 };
 type IconSet = Parameters<typeof getIconData>[0];
 const api = 'https://api.iconify.design/';
-const pageSize = 24;
+const batchSize = 24;
+const maxCachedBatches = 12;
 const searchLimit = 120;
 const validPrefix = /^[0-9a-z]+(?:-[0-9a-z]+)*$/u;
 const validId = /^[0-9a-z]+(?:-[0-9a-z]+)*:[0-9a-z]+(?:-[0-9a-z]+)*$/u;
@@ -102,13 +104,11 @@ export function iconPicker(root: HTMLElement, select: (svg: string, id: string, 
 	const choose = picker.querySelector<HTMLButtonElement>('#choose-set')!;
 	const grid = picker.querySelector<HTMLElement>('#icon-grid')!;
 	const matches = picker.querySelector<HTMLElement>('#matches')!;
-	const previous = picker.querySelector<HTMLButtonElement>('#prev-page')!;
-	const next = picker.querySelector<HTMLButtonElement>('#next-page')!;
+	const batches = new Map<string, Promise<IconSet>>();
 	let catalog: Record<string, Collection> | undefined;
 	let active: Awaited<ReturnType<typeof collection>> | undefined;
 	let prefix = '';
 	let ids: string[] = [];
-	let offset = 0;
 	let controller: AbortController | undefined;
 	let timer: ReturnType<typeof setTimeout>;
 	let isEnter = false;
@@ -201,81 +201,88 @@ export function iconPicker(root: HTMLElement, select: (svg: string, id: string, 
 		return button;
 	}
 
-	async function page(signal: AbortSignal) {
-		const visible = ids.slice(offset, offset + pageSize);
-		previous.disabled = offset === 0;
-		next.disabled = offset + pageSize >= ids.length;
-		const range = offset + 1 + '–' + (offset + visible.length);
-		if (ids.length === 0) {
-			matches.textContent = 'No icons found. Try another name.';
-		} else if (!prefix && !query.value.trim()) {
-			matches.textContent = 'Featured icons · ' + Object.keys(catalog!).length + ' collections';
-		} else if (!prefix && ids.length === searchLimit) {
-			matches.textContent = range + ' of top ' + searchLimit + ' matches';
-		} else {
-			matches.textContent = range + ' of ' + ids.length.toLocaleString();
+	async function icons(index: number, signal: AbortSignal) {
+		const [key] = ids[index].split(':', 1);
+		if (active?.prefix === key && active.data) {
+			return active.data;
 		}
 
-		grid.replaceChildren();
-		grid.scrollTop = 0;
-		// Reserve positions so that previews can arrive in any order without moving a target.
-		const slots = new Map<string, HTMLElement>();
-		const groups = new Map<string, string[]>();
-		for (const id of visible) {
-			const slot = document.createElement('div');
-			slot.className = 'loading';
-			slots.set(id, slot);
-			grid.append(slot);
-			const [key, name] = id.split(':', 2);
-			if (!groups.has(key)) {
-				groups.set(key, []);
+		// Align requests to fixed batches so overlapping rows share the same in-flight request.
+		const start = Math.floor(index / batchSize) * batchSize;
+		const batch = key + ':' + start;
+		let request = batches.get(batch);
+		if (!request) {
+			const names = ids.slice(start, start + batchSize)
+				.filter(id => id.startsWith(key + ':'))
+				.map(id => id.slice(key.length + 1))
+				.toSorted();
+			request = json<IconSet>(api + key + '.json?icons=' + names.join(','), signal);
+			if (prefix && batches.size >= maxCachedBatches) {
+				batches.delete(batches.keys().next().value!);
 			}
 
-			groups.get(key)!.push(name);
+			batches.set(batch, request);
+			void request.catch(() => {
+				if (batches.get(batch) === request) {
+					batches.delete(batch);
+				}
+			});
 		}
 
-		let isFailed = false;
-		await Promise.all(
-			Array.from(groups, async ([key, names]) => {
-				try {
-					const data =
-						active?.prefix === key && active.data
-							? active.data
-							: await json<IconSet>(api + key + '.json?icons=' + names.toSorted().join(','), signal);
-					if (signal.aborted) {
-						return;
-					}
+		return request;
+	}
 
-					for (const name of names) {
-						const id = key + ':' + name;
-						const button = tile(id, data);
-						if (button) {
-							slots.get(id)!.replaceWith(button);
-						} else {
-							slots.get(id)!.remove();
-						}
-					}
-				} catch {
-					isFailed = true;
-					for (const name of names) {
-						slots.get(key + ':' + name)!.remove();
-					}
+	async function preview(index: number, slot: HTMLElement, signal: AbortSignal) {
+		const id = ids[index];
+		try {
+			const data = await icons(index, signal);
+			if (signal.aborted || !slot.isConnected) {
+				return;
+			}
+
+			const button = tile(id, data);
+			if (button) {
+				slot.replaceWith(button);
+				if (isEnter) {
+					button.click();
 				}
-			}),
-		);
-		if (signal.aborted) {
+			} else {
+				slot.className = '';
+				if (ids.length === 1) {
+					matches.textContent = 'No icons found. Check the icon ID.';
+				}
+			}
+		} catch {
+			if (signal.aborted || !slot.isConnected || matches.querySelector('button')) {
+				return;
+			}
+
+			const button = document.createElement('button');
+			button.textContent = 'Retry';
+			button.addEventListener('click', () => {
+				showResults(startRequest());
+			});
+			matches.replaceChildren('Some icons could not load. ', button);
+		}
+	}
+
+	function showResults(signal: AbortSignal) {
+		if (ids.length === 0) {
+			matches.textContent = 'No icons found. Try another name.';
 			return;
 		}
 
-		if (!grid.childElementCount && isFailed) {
-			retry('Could not load icons.');
-		} else if (!grid.childElementCount) {
-			matches.textContent = 'No icons found. Check the icon ID.';
-		} else if (isFailed) {
-			matches.textContent = 'Some icons could not load.';
-		} else if (isEnter) {
-			grid.querySelector('button')?.click();
+		if (!prefix && !query.value.trim()) {
+			matches.textContent = 'Featured icons · ' + Object.keys(catalog!).length + ' collections';
+		} else if (!prefix && ids.length === searchLimit) {
+			matches.textContent = 'Top ' + searchLimit + ' matches';
+		} else {
+			matches.textContent = ids.length.toLocaleString() + (ids.length === 1 ? ' icon' : ' icons');
 		}
+
+		iconGrid(grid, ids.length, signal, (index, slot) => {
+			void preview(index, slot, signal);
+		});
 	}
 
 	async function results(signal: AbortSignal) {
@@ -320,10 +327,10 @@ export function iconPicker(root: HTMLElement, select: (svg: string, id: string, 
 
 	function search(delay = 0) {
 		const signal = startRequest();
-		offset = 0;
+		ids = [];
+		batches.clear();
 		isEnter = false;
-		previous.disabled = true;
-		next.disabled = true;
+		grid.scrollTop = 0;
 		grid.replaceChildren();
 		matches.textContent = 'Loading icons…';
 		timer = setTimeout(() => {
@@ -349,7 +356,7 @@ export function iconPicker(root: HTMLElement, select: (svg: string, id: string, 
 			}
 
 			ids = found;
-			await page(signal);
+			showResults(signal);
 		} catch {
 			if (!signal.aborted) {
 				retry('Could not reach Iconify.');
@@ -357,15 +364,18 @@ export function iconPicker(root: HTMLElement, select: (svg: string, id: string, 
 		}
 	}
 
-	root.querySelector<HTMLButtonElement>('#browse')!.addEventListener('click', () => {
+	function open() {
 		picker.showModal();
 		query.select();
-		if (!grid.querySelector('button[aria-label]') || grid.querySelector('.loading')) {
+		if (ids.length > 0) {
+			showResults(startRequest());
+		} else {
 			search();
 		}
-	});
+	}
 
 	function cancel() {
+		isEnter = false;
 		clearTimeout(timer);
 		controller?.abort();
 		choose.setAttribute('aria-expanded', 'false');
@@ -396,15 +406,5 @@ export function iconPicker(root: HTMLElement, select: (svg: string, id: string, 
 		grid.querySelector<HTMLButtonElement>('button:not(.button)')?.click();
 	});
 
-	previous.addEventListener('click', () => {
-		offset -= pageSize;
-		void page(startRequest());
-	});
-
-	next.addEventListener('click', () => {
-		offset += pageSize;
-		void page(startRequest());
-	});
-
-	return cancel;
+	return {open, cancel};
 }

@@ -3,8 +3,6 @@ import {
 	ArrowUpRight,
 	Check,
 	ChevronDown,
-	ChevronLeft,
-	ChevronRight,
 	CircleMinus,
 	ClipboardPaste,
 	CodeXml,
@@ -22,7 +20,6 @@ import {
 } from 'lucide';
 import type {Options} from '../../src/index.ts';
 import {copyText, toast} from './copy.ts';
-import {iconPicker} from './iconify.ts';
 import {areaEditor} from './areas.ts';
 import {examples} from './examples.ts';
 import type {Reply, Request} from './worker.ts';
@@ -70,8 +67,6 @@ export function mountPlayground(root: HTMLElement) {
 			ArrowUpRight,
 			Check,
 			ChevronDown,
-			ChevronLeft,
-			ChevronRight,
 			CircleMinus,
 			ClipboardPaste,
 			CodeXml,
@@ -377,12 +372,58 @@ export function mountPlayground(root: HTMLElement) {
 		run();
 	}
 
-	const cancelPicker = iconPicker(root, (svg, id, credit) => {
+	const events = new AbortController();
+	const browse = element<HTMLButtonElement>('#browse');
+	let picker: ReturnType<typeof loadPicker> | undefined;
+
+	function selectIcon(svg: string, id: string, credit: DocumentFragment) {
 		load(svg, id.replace(':', '-'), {title: id.split(':', 2)[1]});
 		// Only Iconify images can use this fallback if inspection rejects an effect.
 		iconifyPreview = imageUrl(svg);
 		element('#credit').replaceChildren(credit);
 		element('#credit').hidden = false;
+	}
+
+	async function loadPicker() {
+		try {
+			const {iconPicker} = await import('./iconify.ts');
+			if (!events.signal.aborted) {
+				const dialog = iconPicker(root, selectIcon);
+				events.signal.addEventListener('abort', dialog.cancel, {once: true});
+				return dialog;
+			}
+		} catch {
+			picker = undefined;
+		}
+
+		return undefined;
+	}
+
+	function preloadPicker() {
+		picker ??= loadPicker();
+	}
+
+	browse.addEventListener('pointerenter', preloadPicker, {once: true});
+	browse.addEventListener('focus', preloadPicker, {once: true});
+	browse.addEventListener('click', () => {
+		if (browse.ariaBusy === 'true') {
+			return;
+		}
+
+		browse.ariaBusy = 'true';
+		picker ??= loadPicker();
+		void picker.then(dialog => {
+			browse.ariaBusy = null;
+			if (events.signal.aborted) {
+				return;
+			}
+
+			if (dialog) {
+				dialog.open();
+			} else {
+				toast('Could not load the icon picker. Refresh the page and try again.');
+			}
+		});
 	});
 
 	for (const [index, sample] of examples.entries()) {
@@ -535,7 +576,6 @@ export function mountPlayground(root: HTMLElement) {
 		file.value = '';
 	});
 
-	const events = new AbortController();
 	globalThis.addEventListener('dragover', event => {
 		event.preventDefault();
 		if (event.dataTransfer?.types.includes('Files') === true && !root.querySelector('dialog[open]')) {
@@ -649,7 +689,6 @@ import svg from './icon.svg?singlepath';`;
 		sequence++;
 		events.abort();
 		clearTimeout(timer);
-		cancelPicker();
 		worker?.terminate();
 	};
 }
