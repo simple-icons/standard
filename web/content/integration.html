@@ -44,7 +44,7 @@ import areas from './camera.svg?singlepath&amp;areas';</pre>
 
 const areas = splitAreas(path, 24, {order: 'counterclockwise'});</pre>
 <p>The default <code>auto</code> follows regular rings clockwise and uses <code>reading</code> for other layouts. Reading order goes from left to right within each row, starting at the top. Both <code>clockwise</code> and <code>counterclockwise</code> start near twelve o’clock and visit the center last.</p>
-<p>See <a href="https://github.com/LitoMore/singlepath/blob/main/references/area-order.md">How Singlepath orders areas</a> for the calculations behind the flower and grid examples.</p>
+<p>See <a href="https://litomore.github.io/singlepath/#how-sorting-works">How sorting works</a> for an interactive walkthrough of the flower and grid examples.</p>
 <p>The playground keeps each region’s color when you change the order. If your code assigns colors by index, check those assignments after reordering. Keep the <a href="/specification/#optional-areas">area export</a> separate from the standard SVG.</p>
 <h2 id="credits">Credits</h2>
 <p>The interface uses Lucide icons. The GitHub and Iconify marks come from Simple Icons. The examples include artwork from Lucide, Tabler and Phosphor. Singlepath powers conversion.</p>

@@ -64,7 +64,9 @@ const areas = splitAreas(path, 24, {order: 'counterclockwise'});
 | `counterclockwise` | Start near twelve o’clock, move counterclockwise and finish at the center |
 | `reading` | Top row first, left to right within each row |
 
-If you assign colors by index, check the colors whenever you change the artwork or the order. [How Singlepath orders areas](https://github.com/LitoMore/singlepath/blob/main/references/area-order.md) explains how the algorithm distinguishes a ring from a grid.
+If you assign colors by index, check the colors whenever you change the artwork or the order.
+
+See [How sorting works](https://litomore.github.io/singlepath/#how-sorting-works) for an interactive walkthrough of how Singlepath distinguishes a ring from a grid. For the calculations behind each step, read [How Singlepath orders areas](https://github.com/LitoMore/singlepath/blob/main/references/area-order.md).
 
 ## Vite
 

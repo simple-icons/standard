@@ -132,7 +132,7 @@ test('area hover and keyboard focus highlight only the preview without moving th
 	await chip.waitFor();
 	const help = page.getByRole('link', {name: 'How sorting works'});
 	t.assert.ok(await help.isVisible());
-	t.assert.strictEqual(await help.getAttribute('href'), 'https://github.com/LitoMore/singlepath/blob/main/references/area-order.md');
+	t.assert.strictEqual(await help.getAttribute('href'), 'https://litomore.github.io/singlepath/#how-sorting-works');
 	t.assert.strictEqual(await help.getAttribute('target'), '_blank');
 	t.assert.deepStrictEqual(await layout(), before);
 	const code = await page.textContent('#code');
