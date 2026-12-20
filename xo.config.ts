@@ -48,6 +48,11 @@ const config: FlatXoConfig = [
 		rules: {'@html-eslint/require-open-graph-protocol': 'off'},
 	},
 	{
+		files: ['package.json'],
+		// The root package ships the CLI, API and Vite plugin. Only the website is private.
+		rules: {'package-json/require-private-when-workspaces': 'off'},
+	},
+	{
 		files: ['**/package.json'],
 		// Keep the conversion engine and development tools pinned.
 		rules: {

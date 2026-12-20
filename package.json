@@ -1,13 +1,22 @@
 {
 	"name": "simple-icons-standard",
 	"version": "0.0.0",
-	"private": true,
 	"description": "Convert static SVG icons to the Simple Icons single-path format and check the result.",
 	"license": "MIT",
+	"repository": "github:simple-icons/standard",
+	"homepage": "https://standard.simpleicons.org/",
+	"bugs": "https://github.com/simple-icons/standard/issues",
+	"author": "LitoMore",
 	"type": "module",
 	"exports": {
-		".": "./dist/index.js",
-		"./vite": "./dist/vite.js",
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./vite": {
+			"types": "./dist/vite.d.ts",
+			"default": "./dist/vite.js"
+		},
 		"./client": "./client.d.ts"
 	},
 	"bin": {
@@ -40,6 +49,16 @@
 	],
 	"workspaces": [
 		"web"
+	],
+	"keywords": [
+		"simple-icons",
+		"svg",
+		"icons",
+		"single-path",
+		"svg-converter",
+		"validation",
+		"cli",
+		"vite-plugin"
 	],
 	"dependencies": {
 		"singlepath": "0.0.3"
