@@ -16,9 +16,13 @@ Drop in your own SVG or [pick an icon from Iconify](references/examples.md#playg
 
 ## Quick start
 
-Use Node.js 22.18 or later. The package is **not yet published**. [Install the local draft](CONTRIBUTING.md#use-the-package-locally) for now.
+Use Node.js 22.18 or later. Install [simple-icons-standard](https://www.npmjs.com/package/simple-icons-standard) in your project.
 
-After release, install it with `npm install simple-icons-standard`.
+```sh
+npm install simple-icons-standard
+```
+
+For a one-off conversion, skip the install and run the [CLI](#cli) with `npx`.
 
 ### Agent skill
 

@@ -1,6 +1,6 @@
 # Choosing a monochrome treatment
 
-Inspect the original when paint affects the result. From the built Standard checkout, set `input` to the absolute SVG path. Inspection is a Node.js API operation.
+Inspect the original when paint affects the result. The inspection script uses the Node.js API. [Install the package](integration.md) in your project and set `input` to the SVG file path.
 
 ```sh
 node --input-type=module - "$input" <<'JS'
@@ -29,10 +29,10 @@ Repeat `--color` for multiple cutouts, for example `--color '#ffffff' --color 'u
 For [the airplane example](examples.md#start-from-an-iconify-id), use two fresh paths in the same scratch directory. The key below comes from inspection.
 
 ```sh
-node dist/cli.js convert "$input" --title Airplane --strategy union -o "$work/solid.svg"
-node dist/cli.js convert "$input" --title Airplane --strategy cutout --color 'currentColor@0.2' -o "$work/outline.svg"
-node dist/cli.js validate "$work/solid.svg"
-node dist/cli.js validate "$work/outline.svg"
+npx simple-icons-standard convert "$input" --title Airplane --strategy union -o "$work/solid.svg"
+npx simple-icons-standard convert "$input" --title Airplane --strategy cutout --color 'currentColor@0.2' -o "$work/outline.svg"
+npx simple-icons-standard validate "$work/solid.svg"
+npx simple-icons-standard validate "$work/outline.svg"
 ```
 
 Union makes the translucent interior solid. Cutout removes it while keeping the opaque outline. Compare the wing and tail shapes. If a transparent interior is requested, choose the outline. If the user needs both opacity levels, retain the source as a separate variant. Splitting the flattened silhouette cannot restore the hidden boundary.

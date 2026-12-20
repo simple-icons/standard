@@ -1,13 +1,9 @@
 <h1>Integration</h1>
 <p>Convert a file, check an icon set or import a single path in your app. Each workflow uses the same <a href="/specification/">file requirements</a>.</p>
-<h2 id="setup">Local setup</h2>
-<p>The npm package is still a draft. Use Node.js 22.18 or later and build the CLI, API and Vite plugin from the same checkout.</p>
-<pre>git clone https://github.com/simple-icons/standard.git
-cd standard
-npm ci
-npm run build</pre>
-<p>In your own project, install the local package. Replace the path below with the absolute path to the cloned repository.</p>
-<pre>npm install /absolute/path/to/standard</pre>
+<h2 id="setup">Install the package</h2>
+<p>Use Node.js 22.18 or later. Install <a href="https://www.npmjs.com/package/simple-icons-standard">simple-icons-standard</a> in your project for the CLI, Node.js API and Vite plugin.</p>
+<pre>npm install simple-icons-standard</pre>
+<p>For a one-off conversion, skip the install and run the <a href="#cli">CLI</a> with <code>npx</code>.</p>
 <p>For a guided workflow, install the <a href="/skill/">agent skill</a>. To get code for a specific icon, open the <a href="/playground/">playground</a> and choose <strong>Use these settings in code</strong> below the output.</p>
 <h2 id="cli">CLI</h2>
 <p>Write to a new file to keep the source intact. Validate the saved file or pass a directory to check multiple icons.</p>

@@ -1,6 +1,12 @@
 # Using Standard in a project
 
-Use Node.js 22.18 or later. Until `simple-icons-standard` is published, [install the local draft](../CONTRIBUTING.md#use-the-package-locally) in your project. For one-off conversions you can also [run the CLI from the checkout](../SKILL.md#run-the-local-draft).
+Use Node.js 22.18 or later. Install the package in your project for the Node.js API and Vite plugin.
+
+```sh
+npm install simple-icons-standard
+```
+
+For one-off conversions, [run the CLI](../SKILL.md#run-the-cli) with `npx`.
 
 ## Agent skill
 
