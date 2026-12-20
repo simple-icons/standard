@@ -10,7 +10,7 @@ The converter uses [Singlepath](https://github.com/LitoMore/singlepath) to turn 
 
 ## Try the playground
 
-[Open the playground](https://standard.simpleicons.org/playground/) or [run it locally](CONTRIBUTING.md#playground) to try **Bloom**, the example on the cover. Its twelve petals stay separate inside a single path. Choose **Areas → Color areas** to [recolor individual petals](references/integration.md#recoloring) in a separate export.
+[Open the playground](https://standard.simpleicons.org/playground/) or [run it locally](CONTRIBUTING.md#playground) to try **Bloom**, the example on the cover. Choose **Areas** and hover over a number to highlight its petal. Change **Order** to see how the petals are numbered, or choose **Color areas** to [recolor individual petals](references/integration.md#recoloring) in a separate export.
 
 Drop in your own SVG or [pick an icon from Iconify](references/examples.md#playground). Your files stay in the browser.
 
@@ -56,6 +56,8 @@ import {convert} from 'simple-icons-standard';
 const source = await readFile('camera.svg', 'utf8');
 const {svg, path} = convert(source, {title: 'Camera'});
 ```
+
+For a separate path per region, import `splitAreas` from the same package. Call `splitAreas(path)` for the default order or `splitAreas(path, 24, {order: 'reading'})` to [choose an order](references/integration.md#area-order).
 
 ### Vite plugin
 

@@ -1,4 +1,4 @@
-import {reference} from 'singlepath/browser';
+import {reference, type AreaOrder} from 'singlepath/browser';
 import {
 	convert,
 	inspect,
@@ -7,9 +7,8 @@ import {
 	type Options,
 } from '../../src/index.ts';
 
-export type Request = {id: number} & (
-	{xml: string; options: Options; fallbackTitle: string} | {path: string}
-);
+export type Payload = {xml: string; options: Options; fallbackTitle: string} | {path: string; order: AreaOrder};
+export type Request = {id: number} & Payload;
 export type Reply = {
 	id: number;
 	meta?: {
@@ -30,7 +29,7 @@ globalThis.addEventListener('message', ({data}: MessageEvent<Request>) => {
 	const reply: Reply = {id: data.id};
 	try {
 		if ('path' in data) {
-			reply.areas = splitAreas(data.path);
+			reply.areas = splitAreas(data.path, 24, {order: data.order});
 		} else {
 			const {xml, options} = data;
 			const source = inspect(xml);

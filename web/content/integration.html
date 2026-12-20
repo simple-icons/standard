@@ -28,6 +28,7 @@ export default defineConfig({plugins: [simpleIcons()]});</pre>
 <pre>import svg from './camera.svg?singlepath';
 import path from './camera.svg?singlepath&amp;path';
 import areas from './camera.svg?singlepath&amp;areas';</pre>
+<p>The areas import uses the default order. To <a href="#areas">choose another order</a>, call <code>splitAreas</code> in Node.js.</p>
 <h2 id="colors">Color decisions</h2>
 <p>For multiple paints or visible transparency, review the icon before selecting a strategy. Union keeps the silhouette, Cutout removes selected paints and Gap separates overlapping layers. The API throws <code>Review</code> when a decision is needed.</p>
 <pre>const {svg} = convert(source, {
@@ -36,7 +37,15 @@ import areas from './camera.svg?singlepath&amp;areas';</pre>
   gap: 0.5,
   gapMode: 'layered',
 });</pre>
-<p>For a separately colored version, pass the validated path data to <code>splitAreas(path)</code> from <code>simple-icons-standard</code>. Render each returned string as a path and preserve its holes. Keep the <a href="/specification/#optional-areas">area export</a> separate from the standard SVG.</p>
+<h2 id="areas">Area order</h2>
+<p>To color disconnected regions separately, choose <strong>Areas</strong> in the <a href="/playground/">playground</a> or pass the validated path data to <code>splitAreas</code>. Each returned string describes one region, including its holes.</p>
+<p>Call <code>splitAreas(path)</code> for automatic ordering. To choose a different order, pass the canvas size followed by an options object.</p>
+<pre>import {splitAreas} from 'simple-icons-standard';
+
+const areas = splitAreas(path, 24, {order: 'counterclockwise'});</pre>
+<p>The default <code>auto</code> follows regular rings clockwise and uses <code>reading</code> for other layouts. Reading order goes from left to right within each row, starting at the top. Both <code>clockwise</code> and <code>counterclockwise</code> start near twelve o’clock and visit the center last.</p>
+<p>See <a href="https://github.com/LitoMore/singlepath/blob/main/references/area-order.md">How Singlepath orders areas</a> for the calculations behind the flower and grid examples.</p>
+<p>The playground keeps each region’s color when you change the order. If your code assigns colors by index, check those assignments after reordering. Keep the <a href="/specification/#optional-areas">area export</a> separate from the standard SVG.</p>
 <h2 id="credits">Credits</h2>
 <p>The interface uses Lucide icons. The GitHub and Iconify marks come from Simple Icons. The examples include artwork from Lucide, Tabler and Phosphor. Singlepath powers conversion.</p>
 <details>

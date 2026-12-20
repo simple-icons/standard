@@ -18,11 +18,12 @@ import {
 	createElement,
 	createIcons,
 } from 'lucide';
+import type {AreaOrder} from 'singlepath/browser';
 import type {Options} from '../../src/index.ts';
 import {copyText, toast} from './copy.ts';
 import {areaEditor} from './areas.ts';
 import {examples} from './examples.ts';
-import type {Reply, Request} from './worker.ts';
+import type {Payload, Reply, Request} from './worker.ts';
 
 export function mountPlayground(root: HTMLElement) {
 	const element = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
@@ -38,6 +39,9 @@ export function mountPlayground(root: HTMLElement) {
 	const source = element<HTMLImageElement>('#source');
 	const result = element<HTMLImageElement>('#result');
 	const code = element('#code');
+	const parts = element('#parts');
+	const order = element<HTMLSelectElement>('#area-order');
+	const areaControls = areaEditor(root, showOutput);
 	const copy = element<HTMLButtonElement>('#copy');
 	const download = element<HTMLButtonElement>('#download');
 	const file = element<HTMLInputElement>('#file');
@@ -48,8 +52,7 @@ export function mountPlayground(root: HTMLElement) {
 	let tab = 'svg';
 	let icon: Reply['icon'];
 	let meta: Reply['meta'];
-	let areas: string[] | undefined;
-	let areaPreview: string | undefined;
+	let isSplitting = false;
 	let areasError = '';
 	let requestId = 0;
 	let sequence = 0;
@@ -88,21 +91,23 @@ export function mountPlayground(root: HTMLElement) {
 		element('#notice').hidden = !text;
 	}
 
-	function showOutput() {
-		const parts = element('#parts');
-		parts.hidden = tab !== 'areas' || !areas;
-		if (icon && areas && !parts.hidden && !parts.childElementCount) {
-			areaEditor(areas, icon.svg, parts, value => {
-				areaPreview = value;
-				renderCode();
-			});
-		}
-
-		renderCode();
+	function coloredPreview() {
+		return tab === 'areas' && icon ? areaControls.preview(icon.svg) : undefined;
 	}
 
-	function renderCode() {
-		const coloredSvg = tab === 'areas' ? areaPreview : undefined;
+	function showOutput() {
+		const areas = areaControls.paths;
+		if (tab === 'areas' && icon && !areas && !areasError && !isSplitting) {
+			requestAreas();
+		}
+
+		parts.hidden = tab !== 'areas' || !areas;
+		element('.order-help').hidden = parts.hidden;
+		if (parts.hidden) {
+			areaControls.clearHighlight();
+		}
+
+		const coloredSvg = coloredPreview();
 		const output =
 			coloredSvg
 			?? (tab === 'areas' ? areas && JSON.stringify(areas, null, 2) : (tab === 'path' ? icon?.path : icon?.svg));
@@ -123,8 +128,9 @@ export function mountPlayground(root: HTMLElement) {
 			button.setAttribute('aria-pressed', String(tab === button.dataset.tab));
 		}
 
-		copy.disabled = !output;
-		download.disabled = !icon;
+		const isSorting = tab === 'areas' && isSplitting;
+		copy.disabled = !output || isSorting;
+		download.disabled = !icon || isSorting;
 		code.scrollTop = 0;
 		if (!output) {
 			code.textContent = icon ? areasError || 'Separating areas…' : 'The converted code will appear here.';
@@ -256,6 +262,19 @@ export function mountPlayground(root: HTMLElement) {
 		placement.value = options.gapMode ?? 'layered';
 	}
 
+	function requestAreas() {
+		if (!icon) {
+			return;
+		}
+
+		isSplitting = true;
+		copy.disabled = true;
+		download.disabled = true;
+		send({path: icon.path, order: order.value as AreaOrder});
+	}
+
+	order.addEventListener('change', requestAreas);
+
 	function receive(reply: Reply) {
 		if (reply.id !== requestId) {
 			return;
@@ -263,8 +282,15 @@ export function mountPlayground(root: HTMLElement) {
 
 		clearTimeout(timer);
 		if (icon) {
-			areas = reply.areas;
+			isSplitting = false;
+			const {areas} = reply;
+			areaControls.setPaths(areas);
 			areasError = reply.error ?? '';
+			if (areas) {
+				element('#area-count').textContent = areas.length === 1 ? '1 area' : areas.length + ' areas';
+				order.disabled = areas.length === 1;
+			}
+
 			showOutput();
 			return;
 		}
@@ -296,12 +322,9 @@ export function mountPlayground(root: HTMLElement) {
 		notice(reply.error ?? (icon ? '' : prompt));
 		settings();
 		showOutput();
-		if (tab === 'areas' && icon) {
-			send({path: icon.path});
-		}
 	}
 
-	function send(payload: Omit<Extract<Request, {xml: string}>, 'id'> | {path: string}) {
+	function send(payload: Payload) {
 		const id = ++requestId;
 		clearTimeout(timer);
 		function stop(message: string) {
@@ -338,9 +361,8 @@ export function mountPlayground(root: HTMLElement) {
 
 	function run() {
 		icon = undefined;
-		areas = undefined;
-		areaPreview = undefined;
-		element('#parts').replaceChildren();
+		isSplitting = false;
+		areaControls.setPaths(undefined);
 		areasError = '';
 		result.hidden = true;
 		element('#metrics').hidden = true;
@@ -362,6 +384,7 @@ export function mountPlayground(root: HTMLElement) {
 		source.hidden = true;
 		element('#count').textContent = '';
 		tab = 'svg';
+		order.value = 'auto';
 		options = {...initial};
 		savedCutout = undefined;
 		paint.replaceChildren();
@@ -488,9 +511,6 @@ export function mountPlayground(root: HTMLElement) {
 
 		tab = button.dataset.tab!;
 		showOutput();
-		if (tab === 'areas' && icon && !areas && !areasError) {
-			send({path: icon.path});
-		}
 	}
 
 	for (const button of buttons('[data-tab]')) {
@@ -508,7 +528,7 @@ export function mountPlayground(root: HTMLElement) {
 			return;
 		}
 
-		const coloredSvg = tab === 'areas' ? areaPreview : undefined;
+		const coloredSvg = coloredPreview();
 		const link = document.createElement('a');
 		link.download = name.replaceAll(/[^\p{Letter}\p{Number}\-._]/gu, '-') + (coloredSvg ? '-colored.svg' : '-standard.svg');
 		link.href = URL.createObjectURL(new Blob([coloredSvg ?? icon.svg], {type: 'image/svg+xml'}));
@@ -607,11 +627,16 @@ export function mountPlayground(root: HTMLElement) {
 
 	function snippets() {
 		const config = JSON.stringify(options, null, 2);
+		const isAreas = tab === 'areas';
 		element('#api').textContent = `import {readFile} from 'node:fs/promises';
-import {convert} from 'simple-icons-standard';
+import {convert${isAreas ? ', splitAreas' : ''}} from 'simple-icons-standard';
 
 const source = await readFile('icon.svg', 'utf8');
 const {svg, path} = convert(source, ${config});`;
+		if (isAreas) {
+			element('#api').textContent += `\nconst areas = splitAreas(path, 24, {order: '${order.value}'});`;
+		}
+
 		const quote = (value: string) => '\'' + value.replaceAll('\'', String.raw`'\''`) + '\'';
 		const flags = Object.entries(options)
 			.filter(([, value]) => value !== undefined)

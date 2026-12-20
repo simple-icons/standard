@@ -8,9 +8,9 @@ Use Node.js 22.18 or later and run the [CLI](../SKILL.md#run-the-cli) with `npx`
 
 - Try `ph:airplane-duotone`. **Union** gives you a solid plane. **Cutout** lets you remove the 20% fill and keep the outline.
 - Try **Layers**. **Gap** keeps the three layers distinct. In **Cutout**, select the swatches to remove. **Auto** suggests a selection and **Invert** swaps the paints to keep and remove.
-- Try **Bloom → Areas → Color areas** for a separate multicolor download. Switch back to **SVG** for the single path.
+- Try **Bloom → Areas**. Hover over a numbered thumbnail or focus it with Tab to highlight its petal. Choose **Color areas**, recolor petal 2, then change **Order** to **Counterclockwise**. The same petal now appears as number 12 and keeps its color. Switch back to **SVG** for the single path.
 
-Open **Integration** to copy the CLI, Node.js or Vite example with your current settings.
+Open **Use these settings in code** to copy the CLI, Node.js or Vite example. With **Areas** selected, the Node.js example includes your [area order](integration.md#area-order).
 
 ## Start from an Iconify ID
 

@@ -94,6 +94,9 @@ test('local playground converts, splits and downloads separate exports', async t
 	});
 	await page.locator('#code').filter({hasText: '<title>Line</title>'}).waitFor();
 	await check();
+	await page.click('[data-tab="areas"]');
+	await page.waitForSelector('#area-order:visible');
+	t.assert.ok(await page.isDisabled('#area-order'));
 
 	await page.setViewportSize({width: 360, height: 800});
 	await page.click('#paste');
@@ -112,6 +115,114 @@ test('local playground converts, splits and downloads separate exports', async t
 	await page.click('form .primary');
 	await page.getByText(/remove <script>/u).waitFor();
 	t.assert.ok(await page.locator('#download').isDisabled());
+});
+
+test('area hover and keyboard focus highlight only the preview without moving the page', async t => {
+	const page = await openSite(t, {viewport: {width: 1366, height: 768}});
+	await page.waitForSelector('#valid:visible');
+	const layout = () => page.locator('.output').evaluate(output => {
+		const {top, height} = output.getBoundingClientRect();
+		return {top, height, pageHeight: output.ownerDocument.documentElement.scrollHeight};
+	});
+
+	const before = await layout();
+	t.assert.strictEqual(before.pageHeight, 768);
+	await page.click('[data-tab="areas"]');
+	const chip = page.getByRole('img', {name: 'Area 3', exact: true});
+	await chip.waitFor();
+	const help = page.getByRole('link', {name: 'How sorting works'});
+	t.assert.ok(await help.isVisible());
+	t.assert.strictEqual(await help.getAttribute('href'), 'https://github.com/LitoMore/singlepath/blob/main/references/area-order.md');
+	t.assert.strictEqual(await help.getAttribute('target'), '_blank');
+	t.assert.deepStrictEqual(await layout(), before);
+	const code = await page.textContent('#code');
+	const paths = JSON.parse(code);
+	const highlight = page.locator('#area-highlight');
+	const opacity = () => page.locator('#result').evaluate(image => image.ownerDocument.defaultView.getComputedStyle(image).opacity);
+	await chip.hover();
+	t.assert.strictEqual(await highlight.getAttribute('d'), paths[2]);
+	t.assert.strictEqual(await page.textContent('#area-number'), 'Area 3');
+	t.assert.ok(Number(await opacity()) < 1);
+	t.assert.strictEqual(await page.textContent('#code'), code);
+	await page.hover('#area-order');
+	t.assert.strictEqual(await highlight.getAttribute('d'), null);
+	t.assert.strictEqual(await opacity(), '1');
+	await chip.focus();
+	t.assert.strictEqual(await highlight.getAttribute('d'), paths[2]);
+	await page.keyboard.press('Tab');
+	t.assert.strictEqual(await highlight.getAttribute('d'), paths[3]);
+
+	await page.click('.area-controls button');
+	const colored = await page.textContent('#code');
+	const input = page.getByLabel('Color area 4');
+	await input.hover();
+	t.assert.strictEqual(await highlight.getAttribute('d'), paths[3]);
+	t.assert.strictEqual(await highlight.getAttribute('fill'), await input.inputValue());
+	t.assert.strictEqual(await page.textContent('#code'), colored);
+	t.assert.deepStrictEqual(await layout(), before);
+	await page.click('[data-tab="path"]');
+	t.assert.strictEqual(await highlight.getAttribute('d'), null);
+	t.assert.ok(await help.isHidden());
+	t.assert.deepStrictEqual(await layout(), before);
+
+	await page.setViewportSize({width: 621, height: 800});
+	await page.click('[data-tab="areas"]');
+	t.assert.ok(await page.getByRole('link', {name: 'Sorting guide'}).isVisible());
+	t.assert.ok(await page.locator('.code-bar').evaluate(bar => bar.scrollWidth <= bar.clientWidth));
+	await page.click('[data-tab="path"]');
+	await page.setViewportSize({width: 320, height: 740});
+	const mobile = await layout();
+	await page.click('[data-tab="areas"]');
+	t.assert.ok(await page.getByRole('link', {name: /^guide$/iu}).isVisible());
+	t.assert.deepStrictEqual(await layout(), mobile);
+	t.assert.ok(await page.locator('.swatches').evaluate(list => list.scrollWidth > list.clientWidth));
+	t.assert.ok(await page.locator('#code').evaluate(box => box.clientHeight > 0 && box.scrollHeight > box.clientHeight));
+	await page.click('.area-controls button');
+	t.assert.deepStrictEqual(await layout(), mobile);
+});
+
+test('area order updates the path list and colored export while colors stay with the same petals', async t => {
+	const page = await openSite(t, {viewport: {width: 360, height: 800}});
+	const code = () => page.textContent('#code');
+	const order = page.getByRole('combobox', {name: 'Order'});
+	const sort = async value => {
+		await order.selectOption(value);
+		await page.waitForSelector('#copy:enabled');
+	};
+
+	await page.waitForSelector('#valid:visible');
+	const original = await code();
+	await page.click('[data-tab="areas"]');
+	await order.waitFor();
+	t.assert.strictEqual(await order.inputValue(), 'auto');
+	const petals = JSON.parse(await code());
+	await sort('reading');
+	const rows = JSON.parse(await code());
+	t.assert.deepStrictEqual(rows.slice(0, 3), [petals[11], petals[0], petals[1]]);
+	await sort('clockwise');
+	t.assert.deepStrictEqual(JSON.parse(await code()), petals);
+
+	await page.click('.area-controls button');
+	await page.getByLabel('Color area 2', {exact: true}).fill('#123456');
+	await sort('counterclockwise');
+	const colored = await code();
+	const paths = colored.matchAll(/<path fill="([^"]+)" d="([^"]+)"\/>/gu).toArray();
+	t.assert.deepStrictEqual(paths.map(match => match[2]), [petals[0], ...petals.slice(1).toReversed()]);
+	t.assert.strictEqual(paths.at(-1)[1], '#123456');
+	t.assert.strictEqual(await page.getByLabel('Color area 12').inputValue(), '#123456');
+	t.assert.ok(await page.locator('html').evaluate(root => root.scrollWidth <= root.clientWidth));
+	const [file] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+	t.assert.strictEqual(readFileSync(await file.path(), 'utf8'), colored);
+	await page.click('[data-open="usage"]');
+	t.assert.match(await page.textContent('#api'), /splitAreas\(path, 24, \{order: 'counterclockwise'\}\)/u);
+	await page.keyboard.press('Escape');
+	await page.click('[data-tab="svg"]');
+	t.assert.strictEqual(await code(), original);
+	await page.click('[data-tab="areas"]');
+	t.assert.strictEqual(await code(), colored);
+	await page.click('.area-controls button');
+	await sort('auto');
+	t.assert.deepStrictEqual(JSON.parse(await code()), petals);
 });
 
 test('Cutout swatches support multiple paints, gradients, Auto, Invert and repeatable snippets', async t => {

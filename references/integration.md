@@ -47,7 +47,24 @@ await writeFile(file + '.areas.json', JSON.stringify(areas), {flag: 'wx'});
 JS
 ```
 
-Render each string as its own path on the original 24 × 24 canvas. Preserve all subpaths in that string so holes stay transparent. Check the combined silhouette in one color before applying fills. One connected area can yield just one entry. Area order carries no meaning and may change when the geometry changes. Keep the original SVG if separate source layers are needed later.
+Render each string as its own path on the original 24 × 24 canvas. Preserve all subpaths in that string so holes stay transparent. Check the combined silhouette in one color before applying fills. One connected area can yield just one entry. Keep the original SVG if separate source layers are needed later.
+
+### Area order
+
+`splitAreas(path)` returns an array of path strings in automatic order. The canvas size defaults to 24. To choose a different order, pass the canvas size followed by an options object.
+
+```js
+const areas = splitAreas(path, 24, {order: 'counterclockwise'});
+```
+
+| `order` | How regions are numbered |
+| --- | --- |
+| `auto` (default) | Clockwise for regular rings, in reading order otherwise |
+| `clockwise` | Start near twelve o’clock, move clockwise and finish at the center |
+| `counterclockwise` | Start near twelve o’clock, move counterclockwise and finish at the center |
+| `reading` | Top row first, left to right within each row |
+
+If you assign colors by index, check the colors whenever you change the artwork or the order. [How Singlepath orders areas](https://github.com/LitoMore/singlepath/blob/main/references/area-order.md) explains how the algorithm distinguishes a ring from a grid.
 
 ## Vite
 
@@ -69,6 +86,8 @@ import parts from './camera.svg?singlepath&areas';
 ```
 
 The plugin accepts one set of conversion options for all opted-in imports. Preconvert exceptions individually when icons need conflicting treatments.
+
+`?singlepath&areas` uses the default [area order](#area-order). To choose another order, call `splitAreas` in a Node.js script.
 
 The three imports return an SVG string, its path data and an array of area path strings respectively. Use the exact suffixes above for the included TypeScript declarations. Add `/// <reference types="simple-icons-standard/client" />` to the project's environment declarations if needed. Keep ordinary SVG imports intact. Avoid combining output modes or adding `raw` or `url`. A pending review fails that import. Inspect the original and resolve the specific decision before retrying.
 

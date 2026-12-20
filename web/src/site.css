@@ -65,6 +65,52 @@ body:not(.playground) footer {
 .play-links a {
 	color: var(--sub);
 }
+/* Keep the previews and output together on shorter laptop screens. */
+@media (min-width: 1024px) and (max-width: 1060px) {
+	.playground .intro .button {
+		padding-inline: 12px;
+	}
+}
+@media (min-width: 1024px) and (max-height: 1010px) {
+	.playground .intro {
+		margin-block: 26px 20px;
+	}
+	.playground .stage {
+		height: clamp(248px, 100dvh - 584px, 37vh);
+	}
+	.playground .controls {
+		padding-block: 14px;
+	}
+	.playground .output {
+		margin-top: 16px;
+	}
+	.play-links {
+		margin-top: 14px;
+	}
+	.playground footer.wrap {
+		padding-block: 18px;
+	}
+}
+@media (min-width: 1024px) and (max-height: 840px) {
+	.playground .intro {
+		margin-block: 18px 14px;
+	}
+	.playground .intro h1 {
+		font-size: 32px;
+	}
+	.playground .stage {
+		height: clamp(228px, 100dvh - 540px, 34vh);
+	}
+	.playground .controls {
+		padding-block: 10px;
+	}
+	.playground .code-bar {
+		height: 52px;
+	}
+	.playground footer.wrap {
+		padding-block: 14px;
+	}
+}
 a.button {
 	justify-content: center;
 	font-weight: 560;
