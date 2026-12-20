@@ -11,6 +11,8 @@ npm run build
 
 For package-only development, run `npm ci --workspaces=false` and `npm test`. For the playground alone, run `npm ci -w web` and `npm run dev -w web`. Use the full installation for `npm run check`.
 
+[Package CI](.github/workflows/ci.yml) uses the latest Node.js release to build and test the package, run XO and TypeScript checks, and run both Iconify suites. It runs on pull requests and pushes to `main` that touch the package. You can also run it manually from the Actions tab.
+
 The root uses Vite to type-check and test the plugin. Vite is an optional peer for consumers. The playground declares its own Vite development dependency for the site build.
 
 To run the test suites separately from setup, use the following commands.

@@ -1,0 +1,50 @@
+name: Package CI
+
+on:
+  push:
+    branches: [main]
+    paths: &package-paths
+      - .github/workflows/ci.yml
+      - .npmrc
+      - client.d.ts
+      - fixtures/**
+      - package.json
+      - package-lock.json
+      - SPECIFICATION.md
+      - src/**
+      - test/**
+      - tsconfig*.json
+      - xo.config.ts
+  pull_request:
+    paths: *package-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: latest
+          cache: npm
+      - run: npm ci --workspaces=false
+      - run: npm test
+      - name: Lint and type-check the package
+        run: |
+          npm run lint -- src test client.d.ts xo.config.ts package.json
+          npm exec -- tsc --noEmit
+      - name: Check Iconify samples
+        run: |
+          node test/iconify.js
+          node test/iconify.js --strokes
