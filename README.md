@@ -1,0 +1,76 @@
+![Simple Icons Standard — twelve colored petals converted into one monochrome SVG path](assets/cover.svg)
+
+**Simple Icons Standard** is a [file format](SPECIFICATION.md) and toolkit for using icons from different libraries together. Each icon has a title and one monochrome SVG path, centered on a 24 × 24 canvas.
+
+## Why one path?
+
+A toolbar might use a Lucide camera, a Tabler pencil and a custom logo. Each SVG can have different strokes, fills and viewBox dimensions. Convert them once, then render all three with the same component. Set `fill="currentColor"` on the component and each icon follows the text color.
+
+The converter uses [Singlepath](https://github.com/LitoMore/singlepath) to turn strokes into filled outlines. For multicolor icons, [choose how to preserve details](references/strategies.md) with Union, Cutout or Gap. The validator can check a whole icon set in CI without rewriting any files.
+
+## Try the playground
+
+[Run the playground locally](CONTRIBUTING.md#playground) to try **Bloom**, the example on the cover. Its twelve petals stay separate inside a single path. Choose **Areas → Color areas** to [recolor individual petals](references/integration.md#recoloring) in a separate export.
+
+Drop in your own SVG or [pick an icon from Iconify](references/examples.md#playground). Your files stay in the browser.
+
+## Quick start
+
+Use Node.js 22.18 or later. The package is **not yet published**. [Install the local draft](CONTRIBUTING.md#use-the-package-locally) for now.
+
+After release, install it with `npm install simple-icons-standard`.
+
+### Agent skill
+
+Install the [Simple Icons Standard skill](SKILL.md) from GitHub in your project folder.
+
+```sh
+npx skills add simple-icons/standard
+```
+
+Then try this prompt.
+
+> Use $simple-icons-standard to convert the SVGs in `icons/` into a new folder. Validate each result and flag any icons that need a color decision.
+
+### CLI
+
+Convert a file and check the saved SVG. You can also [process a whole folder](references/examples.md#process-a-directory).
+
+```sh
+npx simple-icons-standard convert camera.svg --title Camera -o camera-icon.svg
+npx simple-icons-standard validate camera-icon.svg
+```
+
+### Node.js API
+
+Get the complete SVG and its path data in a [Node.js script](references/integration.md#nodejs).
+
+```js
+import {readFile} from 'node:fs/promises';
+import {convert} from 'simple-icons-standard';
+
+const source = await readFile('camera.svg', 'utf8');
+const {svg, path} = convert(source, {title: 'Camera'});
+```
+
+### Vite plugin
+
+Add the [Vite plugin](references/integration.md#vite) to `vite.config.js`.
+
+```js
+import simpleIcons from 'simple-icons-standard/vite';
+
+export default {plugins: [simpleIcons()]};
+```
+
+In your app, append `?singlepath` to convert an icon at build time.
+
+```js
+import camera from './camera.svg?singlepath';
+```
+
+If the source has no title, the plugin uses the filename stem (`camera` here).
+
+## License
+
+MIT

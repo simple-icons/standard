@@ -1,0 +1,63 @@
+# Local development
+
+Use Node.js 22.18 or newer. The root package contains the API, CLI and Vite plugin. The private `web` workspace contains the playground and browser tests. Both share the root `package-lock.json`.
+
+Run these commands from the project root.
+
+```sh
+npm ci
+npm run build
+```
+
+For package-only development, run `npm ci --workspaces=false` and `npm test`. For the playground alone, run `npm ci -w web` and `npm run dev -w web`. Use the full installation for `npm run check`.
+
+The root uses Vite to type-check and test the plugin. Vite is an optional peer for consumers. The playground declares its own Vite development dependency for the site build.
+
+To run the test suites separately from setup, use the following commands.
+
+```sh
+npm run check
+npm run test:iconify
+npm run test:iconify -- --strokes
+```
+
+The default tests cover the file format, CLI and Vite development and production imports. The Iconify tests use pinned data packages as development fixtures. They select common names and evenly spaced entries from nine sorted icon sets, 24 per set. The stroke run samples 100 entries per set across four sets and checks that split areas render correctly. These samples can overlap. Use `--verbose` to see individual review reasons. Check changes to the expected review list against the original artwork before updating it.
+
+## Use the package locally
+
+After the [local build](#local-development), run this command in the consuming project. Replace the path with the absolute path to this checkout.
+
+```sh
+npm install /absolute/path/to/simple-icons-standard
+```
+
+Keep the Standard checkout available while using the local link. The [quick start](README.md#quick-start) now works in the consuming project.
+
+## Code style
+
+This project uses the same XO and TypeScript presets as Singlepath. Run `npm run lint -- --fix` to apply automatic fixes. The workspace settings enable format on save with the XO extension for VS Code.
+
+Run `npm run check` to lint the project, type-check the package and playground, and run the default tests. Use `npm run typecheck` for type checks alone. Only `npm run build` emits the package files into `dist/`. The browser and Iconify tests run separately.
+
+## Playground
+
+After `npm ci`, run `npm run dev -w web` and open the printed URL. The playground imports `src/index.ts` directly, so the package needs no separate build for local development. Vite renders the specification from this package's Markdown file.
+
+The playground runs conversions in a module worker. Vite resolves the shared API's `singlepath` imports to the browser build. The worker imports `reference` from `singlepath/browser` for the original preview. [Singlepath](https://github.com/LitoMore/singlepath) bundles its WebAssembly modules and releases native paths automatically.
+
+| Workspace command | Root shortcut | Purpose |
+| --- | --- | --- |
+| `npm run dev -w web` | `npm run dev` | Run the development server |
+| `npm run build -w web` | `npm run build:web` | Type-check and build the static site in `web/dist/` |
+| `npm run preview -w web` | `npm run preview` | Preview the production build |
+| `npm test -w web` | `npm run test:web` | Build and test the site using locally installed Google Chrome |
+
+Serve the built files over HTTP. The site uses relative asset paths and needs no conversion service.
+
+## Cloudflare Pages
+
+The root [Wrangler configuration](wrangler.jsonc) selects the `si-standard` Pages project and serves `web/dist`. For Git integration, use the repository root, production branch `main`, build command `npm run build:web` and output directory `web/dist`. The root `dist` directory contains the npm package.
+
+To preview the production build locally, run `npm run build:web` and then `npx wrangler pages dev` from the repository root. For a manual deployment, authenticate with Wrangler and run `npm run deploy:web`. This builds the site and uploads it to Pages.
+
+In the Pages project, add `standard.simpleicons.org` under **Custom domains** and follow the [DNS setup instructions](https://developers.cloudflare.com/pages/configuration/custom-domains/). This is a one-time step.

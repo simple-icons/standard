@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta content="width=device-width, initial-scale=1" name="viewport">
+		<title>Icon playground · Simple Icons Standard</title>
+		<script type="module" src="./src/main.ts"></script>
+		<link href="https://standard.simpleicons.org/" rel="canonical">
+		<meta
+			content="Try the Simple Icons Standard. Convert an SVG into a single monochrome path, validate the result and copy the code in your browser."
+			name="description"
+		>
+	</head>
+	<body>
+		<header>
+			<div class="wrap bar">
+				<a class="brand" href="./"
+				>
+					<img
+						alt=""
+						height="32"
+						src="./mark.svg"
+						width="32"
+					>
+					Simple Icons Standard</a
+				>
+				<nav aria-label="Main">
+					<a aria-current="page" href="./">Playground</a>
+					<button type="button" data-open="spec">Specification</button>
+					<button type="button" data-open="usage">Integration</button>
+					<button
+						type="button"
+						aria-haspopup="dialog"
+						data-open="skill"
+					>Agent skill</button>
+				</nav>
+				<button
+					id="theme"
+					type="button"
+					class="small"
+					aria-label="Toggle dark theme"
+					title="Toggle dark theme"
+				>
+					<i data-lucide="moon"></i>
+				</button>
+			</div>
+		</header>
+		<main class="wrap">
+			<section class="intro">
+				<div>
+					<h1>Icon playground</h1>
+					<p>Convert an SVG into one monochrome path on a 24&nbsp;×&nbsp;24 canvas.</p>
+				</div>
+				<div class="actions">
+					<button
+						id="browse"
+						type="button"
+						class="button"
+						aria-haspopup="dialog"
+					>
+						<svg
+							aria-hidden="true"
+							height="17"
+							viewBox="0 0 24 24"
+							width="17"
+						>
+							<path
+								d="M2.857 19.429V9.642q.35-.089.67-.295l1.616-1.045v9.984h4.571v2.285H4c-.63 0-1.143-.512-1.143-1.142m7.429-8.572a1.715 1.715 0 1 1 3.43.001a1.715 1.715 0 0 1-3.43 0m-5.143-8V1.143a1.143 1.143 0 0 1 2.286 0v.235zm9.143 15.429h4.571V8.302l1.616 1.045q.32.206.67.295v9.787c0 .63-.512 1.143-1.143 1.143h-5.714Zm-.004-17.028l8.053 5.211a1.144 1.144 0 0 1-1.242 1.919l-8.041-5.203l.19-.123a2.28 2.28 0 0 0 1.04-1.804M11.38.183a1.144 1.144 0 0 1 1.242 1.92L2.907 8.387a1.144 1.144 0 0 1-1.242-1.919Zm2.6 22.103H22c.473 0 .857.384.857.857A.86.86 0 0 1 22 24H2a.86.86 0 0 1-.857-.857c0-.473.384-.857.857-.857h8.02a2.286 2.286 0 0 0 3.96 0m-.836-8.81v7.667a1.143 1.143 0 0 1-2.286 0v-7.667a2.85 2.85 0 0 0 1.143.238c.406 0 .793-.085 1.143-.238"
+								fill="currentColor"
+							/></svg
+						>
+						<span><span>Pick from </span>Iconify</span>
+					</button>
+					<button
+						id="paste"
+						type="button"
+						class="button"
+					>
+						<i data-lucide="clipboard-paste"></i><span>Paste<span> SVG</span></span>
+					</button>
+					<button
+						id="import"
+						type="button"
+						class="button primary"
+					>
+						<i data-lucide="upload"></i><span>Import<span> SVG</span></span>
+					</button>
+					<input
+						id="file"
+						type="file"
+						accept=".svg,image/svg+xml"
+						aria-label="Import SVG file"
+						hidden
+					>
+				</div>
+			</section>
+			<section class="workbench" aria-label="Compare icons">
+				<div class="previews">
+					<article class="stage original">
+						<div class="stage-top">
+							<h2>Original</h2>
+							<button
+								type="button"
+								class="small"
+								aria-label="Enlarge original"
+								data-expand="source"
+								title="Enlarge original"
+							>
+								<i data-lucide="maximize-2"></i>
+							</button>
+						</div>
+						<img
+							id="source"
+							class="art"
+							alt="Source icon"
+							height="210"
+							hidden
+							width="210"
+						>
+						<div class="stage-foot">
+							<button
+								id="edit"
+								type="button"
+								title="Edit source and title"
+							>
+								<span id="filename">Bloom.svg</span><i data-lucide="pencil"></i>
+							</button>
+							<span id="count"></span>
+						</div>
+					</article>
+					<div class="arrow"><i data-lucide="arrow-right"></i></div>
+					<article class="stage standard">
+						<div class="stage-top">
+							<h2>Standard</h2>
+							<span id="valid" hidden><i data-lucide="check"></i>Valid</span
+							>
+							<button
+								type="button"
+								class="small"
+								aria-label="Enlarge result"
+								data-expand="result"
+								title="Enlarge result"
+							>
+								<i data-lucide="maximize-2"></i>
+							</button>
+						</div>
+						<img
+							id="result"
+							class="art"
+							alt="Single-path icon"
+							height="210"
+							hidden
+							width="210"
+						>
+						<p id="notice" role="status">Preparing preview…</p>
+						<div
+							id="metrics"
+							class="stage-foot"
+							hidden
+						><span>24 × 24</span><span>1 path</span></div>
+					</article>
+				</div>
+				<div id="credit" hidden></div>
+				<div class="controls">
+					<div class="examples">
+						<span>Examples</span>
+						<div id="samples"></div>
+					</div>
+					<div id="strategy" class="strategy">
+						<span>Strategy</span>
+						<div class="segments">
+							<button
+								type="button"
+								data-mode="union"
+								title="Combine all visible shapes"
+							>
+								<i data-lucide="combine"></i>Union
+							</button>
+							<button
+								type="button"
+								data-mode="cutout"
+								title="Remove one or more visible paints"
+							>
+								<i data-lucide="circle-minus"></i>Cutout
+							</button>
+							<button
+								type="button"
+								data-mode="gap"
+								title="Separate adjacent paints with a gap"
+							>
+								<i data-lucide="layers"></i>Gap
+							</button>
+						</div>
+					</div>
+				</div>
+				<div id="settings" hidden>
+					<div id="cut" hidden>
+						<div class="cut-label">
+							<span id="cut-title">Cutout paints</span>
+							<span id="cut-count" aria-live="polite"></span>
+						</div>
+						<div
+							id="paint"
+							aria-labelledby="cut-title"
+							role="group"
+						></div>
+						<div class="cut-actions">
+							<button
+								id="auto-cut"
+								type="button"
+								title="Suggest cutouts by outline and color"
+							>Auto</button>
+							<button
+								id="invert-cut"
+								type="button"
+								title="Swap removed and retained paints"
+							>Invert</button>
+						</div>
+					</div>
+					<label id="size" hidden
+					>
+						Gap width
+						<input
+							id="gap"
+							type="range"
+							max="2"
+							min="0.1"
+							step="0.1"
+							value="0.5"
+						>
+						<output
+							for="gap"
+						>0.5</output
+						>
+						<select id="placement" aria-label="Gap placement">
+							<option value="layered">Layered</option>
+							<option value="centered">Centered</option>
+						</select></label
+					>
+				</div>
+			</section>
+			<section class="output" aria-label="Output code">
+				<div class="code-bar">
+					<div id="tabs">
+						<button type="button" data-tab="svg"><i data-lucide="code-xml"></i>SVG</button>
+						<button type="button" data-tab="path">Path</button>
+						<button type="button" data-tab="areas">Areas</button>
+					</div>
+					<div class="actions">
+						<button
+							id="copy"
+							type="button"
+							aria-label="Copy code"
+							title="Copy code"
+						>
+							<i data-lucide="copy"></i><span>Copy</span>
+						</button>
+						<button
+							id="download"
+							type="button"
+							class="button dark"
+							aria-label="Download SVG"
+							title="Download SVG"
+						>
+							<i data-lucide="download"></i><span>Download SVG</span>
+						</button>
+					</div>
+				</div>
+				<div id="parts" hidden></div>
+				<pre
+id="code"
+aria-label="Output"
+tabindex="0"
+></pre>
+			</section>
+			<footer>
+				<span><i data-lucide="lock-keyhole"></i>Converted locally in your browser</span>
+				<p>
+					Built by <a
+						href="https://github.com/LitoMore"
+						rel="noreferrer"
+						target="_blank"
+					>LitoMore</a>,
+					a member of the <a
+						href="https://simpleicons.org"
+						rel="noreferrer"
+						target="_blank"
+					>Simple Icons</a> team
+				</p>
+				<span
+				>Powered by
+					<a
+						href="https://github.com/LitoMore/singlepath"
+						rel="noreferrer"
+						target="_blank"
+					>Singlepath <i data-lucide="arrow-up-right"></i></a
+				></span>
+			</footer>
+		</main>
+		<dialog id="picker" aria-labelledby="picker-title">
+			<h2 id="picker-title">Pick an icon from Iconify</h2>
+			<div class="catalog">
+				<aside>
+					<input
+						id="filter"
+						type="search"
+						aria-label="Find a collection"
+						autocomplete="off"
+						placeholder="Find a collection"
+					>
+					<button id="all-sets" type="button">All collections</button>
+					<div id="sets"></div>
+				</aside>
+				<div class="results">
+					<button
+						id="choose-set"
+						type="button"
+						aria-controls="sets"
+						aria-expanded="false"
+					>
+						<span>All collections</span><i data-lucide="chevron-down"></i>
+					</button>
+					<label class="icon-search"
+					>
+						<i data-lucide="search"></i>
+						<input
+							id="query"
+							type="search"
+							aria-label="Search icons or enter an Iconify ID"
+							autocomplete="off"
+							autofocus
+							placeholder="Search icons or enter lucide:camera"
+							spellcheck="false"
+						>
+					</label>
+					<div class="pager">
+						<span id="matches" role="status"></span>
+						<button
+							id="prev-page"
+							type="button"
+							class="small"
+							aria-label="Previous icons"
+						>
+							<i data-lucide="chevron-left"></i>
+						</button>
+						<button
+							id="next-page"
+							type="button"
+							class="small"
+							aria-label="Next icons"
+						>
+							<i data-lucide="chevron-right"></i>
+						</button>
+					</div>
+					<div id="icon-grid"></div>
+				</div>
+			</div>
+			<p class="privacy">
+				Searches go to Iconify. Icons load from Iconify or jsDelivr. Conversion runs locally.
+			</p>
+		</dialog>
+		<dialog id="editor" aria-labelledby="editorTitle">
+			<h2 id="editorTitle">Paste SVG</h2>
+			<form id="editorForm" method="dialog">
+				<label>
+					Icon title
+					<input
+						id="title"
+						type="text"
+						placeholder="Use the SVG title or file name"
+					>
+				</label>
+				<label
+				>
+					SVG markup
+					<textarea
+						id="markup"
+						placeholder='&lt;svg viewBox="0 0 24 24"&gt;…&lt;/svg&gt;'
+						required
+						spellcheck="false"
+					></textarea>
+				</label>
+				<p
+					id="editorError"
+					aria-label="SVG error"
+					role="alert"
+				></p>
+				<div class="actions">
+					<button
+						type="button"
+						class="button"
+						data-close
+					>Cancel</button
+					>
+					<button type="submit" class="button primary">Apply SVG</button>
+				</div>
+			</form>
+		</dialog>
+		<dialog
+			id="spec"
+			class="prose"
+			aria-label="Specification"
+		>
+			<!-- specification -->
+		</dialog>
+		<dialog
+			id="usage"
+			class="prose"
+			aria-label="Integration"
+		>
+			<h2>Integration</h2>
+			<p>
+				These examples use your current settings. Install the local draft of <code>simple-icons-standard</code> to try them.
+			</p>
+			<h3>Node.js</h3>
+			<pre id="api"></pre>
+			<h3>CLI</h3>
+			<pre id="cli"></pre>
+			<h3>Vite</h3>
+			<pre id="vite"></pre>
+			<p>
+				Save the source as <code>icon.svg</code>. Use <code>?singlepath&amp;path</code> for path data or
+				<code>?singlepath&amp;areas</code> for a list of separate regions.
+			</p>
+			<h3>Icon credits</h3>
+			<p>
+				The Iconify logo comes from Simple Icons. Camera, Ghost, Rocket and the other interface icons come
+				from Lucide.
+			</p>
+			<details>
+				<summary>Licenses</summary>
+				<pre id="licenses"></pre>
+			</details>
+		</dialog>
+		<dialog
+			id="skill"
+			class="prose"
+			aria-labelledby="skill-title"
+		>
+			<h2 id="skill-title">Agent skill</h2>
+			<p>
+				Ask your agent to convert a folder of SVGs, validate each file and flag icons that need a color decision.
+			</p>
+			<h3>Install the skill</h3>
+			<p>Run this command in your project folder with Node.js 22.18 or later.</p>
+			<div class="snippet">
+				<pre id="skill-install">npx skills add simple-icons/standard</pre>
+				<button
+					type="button"
+					class="small"
+					aria-label="Copy install command"
+					data-copy="skill-install"
+				>
+					<i data-lucide="copy"></i>
+				</button>
+			</div>
+			<p>
+				The skill uses the Standard CLI for conversion and validation. Until the npm package is published,
+				run <code>npm ci</code> and <code>npm run build</code> in a clone of the Standard repository.
+			</p>
+			<h3>Try a prompt</h3>
+			<div class="snippet">
+				<pre id="skill-prompt">Use $simple-icons-standard to convert the SVGs in icons/ into a new folder. Validate each result and flag any icons that need a color decision.</pre>
+				<button
+					type="button"
+					class="small"
+					aria-label="Copy prompt"
+					data-copy="skill-prompt"
+				>
+					<i data-lucide="copy"></i>
+				</button>
+			</div>
+			<div id="skill-status" role="status"></div>
+			<details>
+				<summary>Read SKILL.md</summary>
+				<pre id="skill-source"></pre>
+			</details>
+		</dialog>
+		<dialog id="large" aria-label="Enlarged preview">
+			<img
+				alt="Enlarged icon"
+				height="600"
+				width="600"
+			>
+		</dialog>
+		<div id="drop" hidden>Drop an SVG to try it</div>
+		<div
+			id="toast"
+			hidden
+			role="status"
+		></div>
+	</body>
+</html>

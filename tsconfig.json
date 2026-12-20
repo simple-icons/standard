@@ -1,0 +1,14 @@
+{
+	"extends": "@sindresorhus/tsconfig",
+	"compilerOptions": {
+		"lib": ["ES2024"],
+		"types": ["node"],
+		"strict": true,
+		"noEmit": true,
+		"noUncheckedIndexedAccess": false,
+		"noPropertyAccessFromIndexSignature": false,
+		"verbatimModuleSyntax": true,
+		"rewriteRelativeImportExtensions": true
+	},
+	"include": ["src/**/*.ts", "client.d.ts", "xo.config.ts"]
+}

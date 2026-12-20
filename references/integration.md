@@ -1,0 +1,69 @@
+# Using Standard in a project
+
+Use Node.js 22.18 or later. Until `simple-icons-standard` is published, [install the local draft](../CONTRIBUTING.md#use-the-package-locally) in your project. For one-off conversions you can also [run the CLI from the checkout](../SKILL.md#run-the-local-draft).
+
+## Agent skill
+
+Point your agent at [SKILL.md](../SKILL.md) or invoke the installed skill with a request like this.
+
+> Use $simple-icons-standard to convert these SVGs into a new folder. Validate the results and show me any icons that need a color decision.
+
+## Node.js
+
+```js
+import {readFile} from 'node:fs/promises';
+import {convert, validate} from 'simple-icons-standard';
+
+const source = await readFile('camera.svg', 'utf8');
+const {svg, path, report} = convert(source, {title: 'Camera'});
+validate(svg);
+```
+
+The result includes the complete `svg`, the `path` data for rendering and a conversion `report` with the chosen strategy and visual differences. Pass a title when the source lacks one. The API receives no filename.
+
+For several paints, choose a [treatment](strategies.md) and pass its options alongside the title. For example, use `{strategy: 'cutout', color: 'currentColor@0.2'}` to remove a faint fill or `{strategy: 'gap', gap: 0.5, gapMode: 'layered'}` to separate overlapping layers. Cutout accepts an array of paint keys. Catch the exported `Review` class to distinguish icons that need a decision from other failures.
+
+## Recoloring
+
+For a single display color, style the SVG where it is rendered. To recolor disconnected areas independently, derive an additional export from the validated path. This example takes an already validated file and writes a sibling JSON array of path strings.
+
+```sh
+node --input-type=module - "$output" <<'JS'
+import {readFile, writeFile} from 'node:fs/promises';
+import {convert, splitAreas, validate} from 'simple-icons-standard';
+
+const file = process.argv[2];
+const svg = await readFile(file, 'utf8');
+validate(svg);
+const {path} = convert(svg);
+const areas = splitAreas(path);
+await writeFile(file + '.areas.json', JSON.stringify(areas), {flag: 'wx'});
+JS
+```
+
+Render each string as its own path on the original 24 × 24 canvas. Preserve all subpaths in that string so holes stay transparent. Check the combined silhouette in one color before applying fills. One connected area can yield just one entry. Area order carries no meaning and may change when the geometry changes. Keep the original SVG if separate source layers are needed later.
+
+## Vite
+
+For Vite 8 or later, add `simpleIcons()` to the existing plugin list.
+
+```js
+import {defineConfig} from 'vite';
+import simpleIcons from 'simple-icons-standard/vite';
+
+export default defineConfig({plugins: [simpleIcons()]});
+```
+
+Opt in on each import. Vite runs conversion on the development server or at build time. Plain SVG imports retain Vite's normal behavior.
+
+```js
+import svg from './camera.svg?singlepath';
+import path from './camera.svg?singlepath&path';
+import parts from './camera.svg?singlepath&areas';
+```
+
+The plugin accepts one set of conversion options for all opted-in imports. Preconvert exceptions individually when icons need conflicting treatments.
+
+The three imports return an SVG string, its path data and an array of area path strings respectively. Use the exact suffixes above for the included TypeScript declarations. Add `/// <reference types="simple-icons-standard/client" />` to the project's environment declarations if needed. Keep ordinary SVG imports intact. Avoid combining output modes or adding `raw` or `url`. A pending review fails that import. Inspect the original and resolve the specific decision before retrying.
+
+Verify the requested import in development and in the production build. For an SVG string, run `validate` on the returned value. For area imports, compare the combined geometry with the canonical SVG.

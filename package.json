@@ -1,0 +1,72 @@
+{
+	"name": "simple-icons-standard",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Convert static SVG icons to the Simple Icons single-path format and check the result.",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./dist/index.js",
+		"./vite": "./dist/vite.js",
+		"./client": "./client.d.ts"
+	},
+	"bin": {
+		"simple-icons-standard": "./dist/cli.js"
+	},
+	"sideEffects": [
+		"./dist/cli.js"
+	],
+	"engines": {
+		"node": ">=22.18"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"build:web": "npm run build -w web",
+		"check": "npm run lint && npm run typecheck && npm test",
+		"deploy:web": "npm run deploy -w web --",
+		"dev": "npm run dev -w web --",
+		"lint": "xo",
+		"prepack": "npm run build",
+		"preview": "npm run preview -w web --",
+		"test": "npm run build && node --test test/*.test.js",
+		"test:iconify": "npm run build && node test/iconify.js",
+		"test:web": "npm test -w web",
+		"typecheck": "tsc --noEmit && npm run typecheck -w web"
+	},
+	"files": [
+		"client.d.ts",
+		"dist",
+		"SPECIFICATION.md"
+	],
+	"workspaces": [
+		"web"
+	],
+	"dependencies": {
+		"singlepath": "0.0.3"
+	},
+	"devDependencies": {
+		"@iconify-json/heroicons": "1.2.3",
+		"@iconify-json/logos": "1.2.21",
+		"@iconify-json/lucide": "1.2.168",
+		"@iconify-json/mdi": "1.2.3",
+		"@iconify-json/ph": "1.2.2",
+		"@iconify-json/simple-icons": "1.2.107",
+		"@iconify-json/solar": "1.2.18",
+		"@iconify-json/tabler": "1.2.53",
+		"@iconify-json/twemoji": "1.2.5",
+		"@iconify/utils": "3.1.8",
+		"@sindresorhus/tsconfig": "9.0.0",
+		"@types/node": "24.19.5",
+		"typescript": "6.0.3",
+		"vite": "8.4.1",
+		"xo": "5.0.1"
+	},
+	"peerDependencies": {
+		"vite": ">=8"
+	},
+	"peerDependenciesMeta": {
+		"vite": {
+			"optional": true
+		}
+	}
+}
