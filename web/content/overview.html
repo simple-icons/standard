@@ -1,0 +1,136 @@
+<main>
+	<section class="hero wrap">
+		<div class="hero-copy">
+			<a class="draft" href="/specification/"><span></span>Draft 0.1 <i data-symbol="chevron-right"></i></a>
+			<h1>Simple Icons <br>Standard</h1>
+			<p>One SVG format for icons from any library. A 24&nbsp;×&nbsp;24 canvas, a title and a single monochrome path.</p>
+			<div class="hero-actions">
+				<a class="button primary" href="/specification/">Read the specification <i data-symbol="arrow-right"></i></a>
+				<a
+					id="try"
+					class="button"
+					href="/playground/?example={{example}}"
+				><i data-symbol="sliders-horizontal"></i>Try the playground</a>
+			</div>
+		</div>
+		<figure class="comparison">
+			<div class="drawing">
+				<div class="blueprint" aria-hidden="true">
+					<div class="bounds"><span></span><span></span><span></span><span></span></div>
+					<div class="track">
+						<!-- artwork -->
+						<div class="divider"><span><i data-symbol="chevron-left"></i><i data-symbol="chevron-right"></i></span></div>
+					</div>
+				</div>
+				<input
+					id="compare"
+					type="range"
+					aria-label="Reveal original icon"
+					max="100"
+					min="0"
+					value="50"
+				>
+			</div>
+			<figcaption>
+				<div
+					class="choices"
+					aria-label="Compare icon examples"
+					role="group"
+				>
+					<!-- choices -->
+				</div>
+				<span id="caption" aria-live="polite">
+					<!-- caption -->
+				</span>
+			</figcaption>
+		</figure>
+	</section>
+	<section class="format section">
+		<div class="wrap">
+			<h2>The format</h2>
+			<div class="format-body">
+				<dl class="requirements">
+					<div>
+						<dt><i data-symbol="grid-2-x-2"></i>24 × 24</dt>
+						<dd>Use the same viewBox for every icon.</dd>
+					</div>
+					<div>
+						<dt><i data-symbol="vector-square"></i>Single path</dt>
+						<dd>Keep every contour in one path element.</dd>
+					</div>
+					<div>
+						<dt><i data-symbol="contrast"></i>Monochrome</dt>
+						<dd>Set the fill when you render the icon.</dd>
+					</div>
+					<div>
+						<dt><i data-symbol="scan"></i>Centered</dt>
+						<dd>Center the shape and fit its longest side to 24 units.</dd>
+					</div>
+					<div>
+						<dt><i data-symbol="type"></i>Title</dt>
+						<dd>Give the image a meaningful name.</dd>
+					</div>
+				</dl>
+				<div class="code-example">
+					<div>
+						<svg
+							aria-hidden="true"
+							height="19"
+							viewBox="0 0 24 24"
+							width="19"
+						>
+							<path d="M12 0 24 12 12 24 0 12Z" fill="currentColor"/>
+						</svg>
+						diamond.svg
+						<button
+							type="button"
+							class="small"
+							aria-label="Copy SVG"
+							data-copy="diamond"
+						><i data-symbol="copy"></i></button>
+					</div>
+					<pre id="diamond"><span>&lt;svg</span> role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"<span>&gt;&lt;title&gt;</span>Diamond<span>&lt;/title&gt;&lt;path</span> d="M12 0 24 12 12 24 0 12Z"<span>/&gt;&lt;/svg&gt;</span></pre>
+					<p><i data-symbol="circle-check"></i>Valid single-line SVG</p>
+				</div>
+			</div>
+		</div>
+	</section>
+	<section class="wrap section">
+		<h2>Use the standard</h2>
+		<div class="routes">
+			<a href="/skill/">
+				<i data-symbol="bot"></i>
+				<h3>Agent skill</h3>
+				<p>Ask an agent to convert a folder of icons and flag visual changes.</p>
+			</a>
+			<a href="/integration/#cli">
+				<i data-symbol="terminal"></i>
+				<h3>CLI</h3>
+				<p>Convert a file or validate an entire directory in CI.</p>
+			</a>
+			<a href="/integration/#node">
+				<i data-symbol="braces"></i>
+				<h3>Node.js API</h3>
+				<p>Get the SVG, its path data and a conversion report in a script.</p>
+			</a>
+			<a href="/integration/#vite">
+				<i data-symbol="zap"></i>
+				<h3>Vite plugin</h3>
+				<p>Convert selected SVG imports at build time.</p>
+			</a>
+		</div>
+	</section>
+	<section class="wrap section project">
+		<div>
+			<h2>Open source</h2>
+			<p>The format follows the geometry of <a href="https://simpleicons.org/">Simple Icons</a>. Any library can implement it. Our reference converter uses <a href="https://github.com/LitoMore/singlepath">Singlepath</a> to outline strokes and combine shapes.</p>
+			<p>The toolkit is available under the <a href="https://github.com/simple-icons/standard/blob/main/LICENSE">MIT license</a>. Each icon keeps its <a href="/integration/#credits">original license</a>.</p>
+		</div>
+		<a class="button" href="https://github.com/simple-icons/standard">Contribute on GitHub <i data-symbol="arrow-up-right"></i></a>
+	</section>
+	<div
+		id="toast"
+		hidden
+		role="status"
+	></div>
+</main>

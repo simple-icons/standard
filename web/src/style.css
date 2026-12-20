@@ -145,17 +145,6 @@ nav > * {
 	align-items: center;
 	position: relative;
 }
-nav a,
-nav button:hover {
-	color: var(--ink);
-}
-nav a:after {
-	content: '';
-	position: absolute;
-	inset: auto 0 -1px;
-	height: 2px;
-	background: var(--accent);
-}
 .small {
 	width: 33px;
 	height: 33px;
@@ -531,7 +520,6 @@ textarea {
 }
 footer {
 	justify-content: space-between;
-	margin: 23px 0 32px;
 	font-size: 12px;
 	color: var(--sub);
 	text-align: center;
@@ -651,10 +639,6 @@ textarea {
 	border-radius: 8px;
 	background: var(--paper);
 }
-#skill :is(code, pre) {
-	word-break: normal;
-	overflow-wrap: anywhere;
-}
 .snippet {
 	position: relative;
 }
@@ -665,12 +649,6 @@ textarea {
 	position: absolute;
 	top: 10px;
 	right: 10px;
-}
-#skill-status {
-	min-height: 28px;
-	padding-top: 5px;
-	font-size: 13px;
-	color: var(--sub);
 }
 #skill-source {
 	margin-top: 10px;
@@ -743,10 +721,6 @@ summary {
 	.wrap {
 		width: 93%;
 	}
-	.bar,
-	nav {
-		gap: 20px;
-	}
 	.intro {
 		margin: 32px 0 24px;
 	}
@@ -772,24 +746,10 @@ summary {
 		flex-direction: column;
 		gap: 8px;
 	}
-	.bar {
-		height: auto;
-		flex-wrap: wrap;
-		gap: 0;
-		padding-top: 15px;
-		justify-content: space-between;
-	}
 	.brand {
 		font-size: 17px;
 	}
 	nav {
-		order: 3;
-		width: 100%;
-		margin: 6px 0 0;
-		height: 46px;
-		max-width: 368px;
-		justify-content: space-between;
-		gap: 0;
 		font-size: 13px;
 	}
 	.intro {
@@ -876,10 +836,6 @@ summary {
 	#notice {
 		font-size: 12px;
 	}
-	.prose table {
-		display: block;
-		overflow: auto;
-	}
 	dialog {
 		--inset: 18px;
 	}
@@ -896,7 +852,7 @@ summary {
 	}
 	.controls {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 	#samples,
 	.segments {
@@ -904,9 +860,11 @@ summary {
 	}
 	#samples button {
 		width: 35px;
-		height: 35px;
+		height: auto;
+		aspect-ratio: 1;
 	}
 	#samples {
+		min-width: 0;
 		gap: 5px;
 	}
 	#samples img {
@@ -968,9 +926,6 @@ summary {
 	}
 }
 @media (max-width: 370px) {
-	nav {
-		font-size: 12px;
-	}
 	#valid {
 		font-size: 0;
 		gap: 0;

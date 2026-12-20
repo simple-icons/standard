@@ -93,8 +93,8 @@ function credit(id: string, info?: Collection) {
 	return row;
 }
 
-export function iconPicker(select: (svg: string, id: string, credit: DocumentFragment) => void) {
-	const picker = document.querySelector<HTMLDialogElement>('#picker')!;
+export function iconPicker(root: HTMLElement, select: (svg: string, id: string, credit: DocumentFragment) => void) {
+	const picker = root.querySelector<HTMLDialogElement>('#picker')!;
 	const filter = picker.querySelector<HTMLInputElement>('#filter')!;
 	const query = picker.querySelector<HTMLInputElement>('#query')!;
 	const sets = picker.querySelector<HTMLElement>('#sets')!;
@@ -109,7 +109,7 @@ export function iconPicker(select: (svg: string, id: string, credit: DocumentFra
 	let prefix = '';
 	let ids: string[] = [];
 	let offset = 0;
-	let controller: AbortController;
+	let controller: AbortController | undefined;
 	let timer: ReturnType<typeof setTimeout>;
 	let isEnter = false;
 
@@ -357,7 +357,7 @@ export function iconPicker(select: (svg: string, id: string, credit: DocumentFra
 		}
 	}
 
-	document.querySelector<HTMLButtonElement>('#browse')!.addEventListener('click', () => {
+	root.querySelector<HTMLButtonElement>('#browse')!.addEventListener('click', () => {
 		picker.showModal();
 		query.select();
 		if (!grid.querySelector('button[aria-label]') || grid.querySelector('.loading')) {
@@ -365,12 +365,13 @@ export function iconPicker(select: (svg: string, id: string, credit: DocumentFra
 		}
 	});
 
-	picker.addEventListener('close', () => {
+	function cancel() {
 		clearTimeout(timer);
-		controller.abort();
+		controller?.abort();
 		choose.setAttribute('aria-expanded', 'false');
-	});
+	}
 
+	picker.addEventListener('close', cancel);
 	choose.addEventListener('click', () => {
 		const isOpen = choose.getAttribute('aria-expanded') !== 'true';
 		choose.setAttribute('aria-expanded', String(isOpen));
@@ -404,4 +405,6 @@ export function iconPicker(select: (svg: string, id: string, credit: DocumentFra
 		offset += pageSize;
 		void page(startRequest());
 	});
+
+	return cancel;
 }

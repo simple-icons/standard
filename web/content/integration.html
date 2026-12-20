@@ -1,0 +1,49 @@
+<h1>Integration</h1>
+<p>Convert a file, check an icon set or import a single path in your app. Each workflow uses the same <a href="/specification/">file requirements</a>.</p>
+<h2 id="setup">Local setup</h2>
+<p>The npm package is still a draft. Use Node.js 22.18 or later and build the CLI, API and Vite plugin from the same checkout.</p>
+<pre>git clone https://github.com/simple-icons/standard.git
+cd standard
+npm ci
+npm run build</pre>
+<p>In your own project, install the local package. Replace the path below with the absolute path to the cloned repository.</p>
+<pre>npm install /absolute/path/to/standard</pre>
+<p>For a guided workflow, install the <a href="/skill/">agent skill</a>. To get code for a specific icon, open the <a href="/playground/">playground</a> and choose <strong>Use these settings in code</strong> below the output.</p>
+<h2 id="cli">CLI</h2>
+<p>Write to a new file to keep the source intact. Validate the saved file or pass a directory to check multiple icons.</p>
+<pre>npx simple-icons-standard convert camera.svg --title Camera -o camera-icon.svg
+npx simple-icons-standard validate camera-icon.svg
+npx simple-icons-standard validate icons/</pre>
+<h2 id="node">Node.js API</h2>
+<p>Provide a title if the source has none. Use <code>svg</code> for the complete file, <code>path</code> for the path data and <code>report</code> to review the conversion.</p>
+<pre>import {readFile} from 'node:fs/promises';
+import {convert, validate} from 'simple-icons-standard';
+
+const source = await readFile('camera.svg', 'utf8');
+const {svg, path, report} = convert(source, {title: 'Camera'});
+validate(svg);</pre>
+<h2 id="vite">Vite plugin</h2>
+<p>Register the plugin with Vite 8 or later. It handles imports that use the <code>?singlepath</code> query and leaves ordinary imports alone.</p>
+<pre>import {defineConfig} from 'vite';
+import simpleIcons from 'simple-icons-standard/vite';
+
+export default defineConfig({plugins: [simpleIcons()]});</pre>
+<p>Choose the value your component needs.</p>
+<pre>import svg from './camera.svg?singlepath';
+import path from './camera.svg?singlepath&amp;path';
+import areas from './camera.svg?singlepath&amp;areas';</pre>
+<h2 id="colors">Color decisions</h2>
+<p>For multiple paints or visible transparency, review the icon before selecting a strategy. Union keeps the silhouette, Cutout removes selected paints and Gap separates overlapping layers. The API throws <code>Review</code> when a decision is needed.</p>
+<pre>const {svg} = convert(source, {
+  title: 'Layers',
+  strategy: 'gap',
+  gap: 0.5,
+  gapMode: 'layered',
+});</pre>
+<p>For a separately colored version, pass the validated path data to <code>splitAreas(path)</code> from <code>simple-icons-standard</code>. Render each returned string as a path and preserve its holes. Keep the <a href="/specification/#optional-areas">area export</a> separate from the standard SVG.</p>
+<h2 id="credits">Credits</h2>
+<p>The interface uses Lucide icons. The GitHub and Iconify marks come from Simple Icons. The examples include artwork from Lucide, Tabler and Phosphor. Singlepath powers conversion.</p>
+<details>
+	<summary>Third-party licenses</summary>
+<pre><!-- licenses --></pre>
+</details>

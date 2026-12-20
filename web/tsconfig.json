@@ -3,6 +3,7 @@
 	"compilerOptions": {
 		"rootDir": "..",
 		"customConditions": ["browser"],
+		"jsx": "react-jsx",
 		"module": "ESNext",
 		"lib": ["ES2024", "DOM", "DOM.Iterable"],
 		"moduleResolution": "Bundler",

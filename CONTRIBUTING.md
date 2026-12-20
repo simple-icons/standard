@@ -1,6 +1,6 @@
 # Local development
 
-Use Node.js 22.18 or newer. The root package contains the API, CLI and Vite plugin. The private `web` workspace contains the playground and browser tests. Both share the root `package-lock.json`.
+Use Node.js 22.18 or newer. The root package contains the API, CLI and Vite plugin. The private `web` workspace contains the website and browser tests. Both share the root `package-lock.json`.
 
 Run these commands from the project root.
 
@@ -41,7 +41,7 @@ Run `npm run check` to lint the project, type-check the package and playground, 
 
 ## Playground
 
-After `npm ci`, run `npm run dev -w web` and open the printed URL. The playground imports `src/index.ts` directly, so the package needs no separate build for local development. Vite renders the specification from this package's Markdown file.
+After `npm ci`, run `npm run dev -w web` and open the printed URL. Select Playground or visit `/playground/` for the converter. The playground imports `src/index.ts` directly, so the package needs no separate build for local development. Vite renders the specification from this package's Markdown file.
 
 The playground runs conversions in a module worker. Vite resolves the shared API's `singlepath` imports to the browser build. The worker imports `reference` from `singlepath/browser` for the original preview. [Singlepath](https://github.com/LitoMore/singlepath) bundles its WebAssembly modules and releases native paths automatically.
 
@@ -52,7 +52,11 @@ The playground runs conversions in a module worker. Vite resolves the shared API
 | `npm run preview -w web` | `npm run preview` | Preview the production build |
 | `npm test -w web` | `npm run test:web` | Build and test the site using locally installed Google Chrome |
 
-Serve the built files over HTTP. The site uses relative asset paths and needs no conversion service.
+Serve the contents of `web/dist/` at the web root. Vite pre-renders each route into a complete HTML document with React Router's `StaticRouter`. The browser hydrates the same layout with `BrowserRouter`, so internal navigation keeps the header and footer in place. No server runtime or catch-all rewrite is needed.
+
+Define routes and social metadata in `web/src/pages.ts`. The Vite plugin generates the sitemap from those routes. Edit the shared navigation and footer in `web/src/app.tsx`. The build reads trusted HTML fragments from `web/content/` and prepares them in `web/build/content.ts`.
+
+The overview uses the reference converter at build time to prepare its comparisons. The examples in `web/src/showcase.ts` also open in the playground via `?example=`. The specification and agent instructions come from `SPECIFICATION.md` and `SKILL.md`. Social images are 1200 × 630 PNGs. Keep `web/public/og.png` and `web/public/social/*.png` in sync with the vector sources in `assets/og.svg` and `assets/social/`.
 
 ## Cloudflare Pages
 

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://standard.simpleicons.org/sitemap.xml

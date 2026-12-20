@@ -1,6 +1,6 @@
 ![Simple Icons Standard — twelve colored petals converted into one monochrome SVG path](assets/cover.svg)
 
-**Simple Icons Standard** is a [file format](SPECIFICATION.md) and toolkit for using icons from different libraries together. Each icon has a title and one monochrome SVG path, centered on a 24 × 24 canvas.
+**[Simple Icons Standard](https://standard.simpleicons.org/)** is a [file format](SPECIFICATION.md) and toolkit for using icons from different libraries together. Each icon has a title and one monochrome SVG path, centered on a 24 × 24 canvas.
 
 ## Why one path?
 
@@ -10,7 +10,7 @@ The converter uses [Singlepath](https://github.com/LitoMore/singlepath) to turn 
 
 ## Try the playground
 
-[Run the playground locally](CONTRIBUTING.md#playground) to try **Bloom**, the example on the cover. Its twelve petals stay separate inside a single path. Choose **Areas → Color areas** to [recolor individual petals](references/integration.md#recoloring) in a separate export.
+[Open the playground](https://standard.simpleicons.org/playground/) or [run it locally](CONTRIBUTING.md#playground) to try **Bloom**, the example on the cover. Its twelve petals stay separate inside a single path. Choose **Areas → Color areas** to [recolor individual petals](references/integration.md#recoloring) in a separate export.
 
 Drop in your own SVG or [pick an icon from Iconify](references/examples.md#playground). Your files stay in the browser.
 

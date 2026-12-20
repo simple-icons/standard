@@ -1,20 +1,8 @@
-import {
-	Camera,
-	Ghost,
-	Rocket,
-	createElement,
-	type IconNode,
-} from 'lucide';
 import layers from '../../fixtures/layers.svg?raw';
-import type {Options} from '../../src/index.ts';
+import {showcase, type Sample} from './showcase.ts';
 
 const svg = (content: string) =>
 	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${content}</svg>`;
-const lucide = (shape: IconNode) => {
-	const node = createElement(shape);
-	node.removeAttribute('class');
-	return node.outerHTML;
-};
 
 const colors = [
 	'#ff512a',
@@ -39,11 +27,10 @@ const bloom = svg(
 		.join(''),
 );
 
-export const examples: Array<{name: string; xml: string; options?: Options; library?: string}> = [
+export const examples: Sample[] = [
 	{name: 'Bloom', xml: bloom, options: {strategy: 'union'}},
-	{name: 'Camera', xml: lucide(Camera), library: 'Lucide'},
-	{name: 'Layers', xml: layers, options: {strategy: 'gap', gapMode: 'layered'}},
-	{name: 'Ghost', xml: lucide(Ghost), library: 'Lucide'},
+	...showcase(layers),
+	{name: 'Camera', library: 'Lucide', xml: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></g></svg>'},
 	{
 		name: 'Target',
 		xml: svg(
@@ -51,5 +38,5 @@ export const examples: Array<{name: string; xml: string; options?: Options; libr
 		),
 		options: {strategy: 'cutout', color: '#ffffff'},
 	},
-	{name: 'Rocket', xml: lucide(Rocket), library: 'Lucide'},
+	{name: 'Rocket', library: 'Tabler', xml: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3-5a9 9 0 0 0 6-8a3 3 0 0 0-3-3a9 9 0 0 0-8 6a6 6 0 0 0-5 3"/><path d="M7 14a6 6 0 0 0-3 6a6 6 0 0 0 6-3m4-8a1 1 0 1 0 2 0a1 1 0 1 0-2 0"/></g></svg>'},
 ];

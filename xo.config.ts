@@ -43,8 +43,8 @@ const config: FlatXoConfig = [
 		rules: {'node-test/no-conditional-assertion': 'off'},
 	},
 	{
-		files: ['web/index.html'],
-		// The playground has no social preview image yet.
+		files: ['web/public/404.html'],
+		// Missing URLs have no canonical share target.
 		rules: {'@html-eslint/require-open-graph-protocol': 'off'},
 	},
 	{

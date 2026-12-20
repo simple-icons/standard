@@ -1,0 +1,39 @@
+<h1>Agent skill</h1>
+<p>
+	Ask your agent to convert a folder of SVGs, validate each file and flag icons that need a color decision.
+</p>
+<h2 id="install">Install the skill</h2>
+<p>Run this command in your project folder with Node.js 22.18 or later.</p>
+<div class="snippet">
+	<pre id="skill-install">npx skills add simple-icons/standard</pre>
+	<button
+		type="button"
+		class="small"
+		aria-label="Copy install command"
+		data-copy="skill-install"
+	>
+		<i data-symbol="copy"></i>
+	</button>
+</div>
+<p>
+	The skill uses the Standard CLI for conversion and validation. Until the npm package is published,
+	run <code>npm ci</code> and <code>npm run build</code> in a <a href="/integration/#setup">local checkout</a>.
+</p>
+<h2 id="prompt">Try a prompt</h2>
+<div class="snippet">
+	<pre id="skill-prompt">Use $simple-icons-standard to convert the SVGs in icons/ into a new folder. Validate each result and flag any icons that need a color decision.</pre>
+	<button
+		type="button"
+		class="small"
+		aria-label="Copy prompt"
+		data-copy="skill-prompt"
+	>
+		<i data-symbol="copy"></i>
+	</button>
+</div>
+<h2 id="review">Review the result</h2>
+<p>Ask for the saved file paths, the validation results and a comparison at 24 pixels. If color carries meaning, compare Union, Cutout and Gap before choosing a version.</p>
+<details>
+	<summary>Read SKILL.md</summary>
+	<pre id="skill-source"><!-- skill-source --></pre>
+</details>

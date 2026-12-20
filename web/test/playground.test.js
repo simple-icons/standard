@@ -3,13 +3,14 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {chromium} from 'playwright-core';
 import {preview} from 'vite';
+import {validate} from '../../src/index.ts';
 
-async function playground(t) {
+async function openSite(t, options, pathname = 'playground/') {
 	const server = await preview({preview: {host: '127.0.0.1', port: 0}});
 	t.after(() => server.close());
 	const browser = await chromium.launch({channel: 'chrome'});
 	t.after(() => browser.close());
-	const page = await browser.newPage();
+	const page = await browser.newPage(options);
 	page.setDefaultTimeout(8000);
 	const errors = [];
 	page.on('pageerror', error => {
@@ -25,13 +26,39 @@ async function playground(t) {
 
 		return route.continue();
 	});
-	await page.goto(local);
+	await page.goto(local + pathname);
 	t.after(() => t.assert.deepStrictEqual(errors, []));
 	return page;
 }
 
+test('crawlers receive social metadata and a real PNG without running JavaScript', async t => {
+	const page = await openSite(t, {javaScriptEnabled: false}, '');
+	const site = 'https://standard.simpleicons.org/';
+	const meta = selector => page.getAttribute('meta' + selector, 'content');
+	const image = await meta('[property="og:image"]');
+	t.assert.strictEqual(await page.getAttribute('link[rel="canonical"]', 'href'), site);
+	t.assert.strictEqual(await meta('[property="og:url"]'), site);
+	t.assert.strictEqual(image, site + 'og.png');
+	t.assert.strictEqual(await meta('[name="twitter:card"]'), 'summary_large_image');
+	t.assert.strictEqual(await meta('[name="twitter:image"]'), image);
+	const app = JSON.parse(await page.textContent('script[type="application/ld+json"]'));
+	t.assert.strictEqual(app.url, site);
+	t.assert.strictEqual(app.image, image);
+
+	const asset = path => page.request.get(new URL(path, page.url()).href);
+	const response = await asset(new URL(image).pathname);
+	t.assert.strictEqual(response.headers()['content-type'], 'image/png');
+	const png = await response.body();
+	t.assert.strictEqual(png.readUInt32BE(16), Number(await meta('[property="og:image:width"]')));
+	t.assert.strictEqual(png.readUInt32BE(20), Number(await meta('[property="og:image:height"]')));
+	const robots = await asset('robots.txt').then(file => file.text());
+	const sitemap = await asset('sitemap.xml').then(file => file.text());
+	t.assert.ok(robots.includes('Sitemap: ' + site + 'sitemap.xml'));
+	t.assert.ok(sitemap.includes('<loc>' + site + '</loc>'));
+});
+
 test('local playground converts, splits and downloads separate exports', async t => {
-	const page = await playground(t);
+	const page = await openSite(t);
 	const code = () => page.locator('#code').textContent();
 	const check = async () => {
 		await page.waitForSelector('#valid:visible');
@@ -88,7 +115,7 @@ test('local playground converts, splits and downloads separate exports', async t
 });
 
 test('Cutout swatches support multiple paints, gradients, Auto, Invert and repeatable snippets', async t => {
-	const page = await playground(t);
+	const page = await openSite(t);
 	const xml
 		= '<svg viewBox="0 0 24 24"><defs><linearGradient id="g"><stop stop-color="blue"/><stop offset="1" stop-color="white"/></linearGradient></defs>'
 			+ '<rect width="24" height="24"/><circle fill="red" cx="7" cy="12" r="4"/><circle fill="url(#g)" cx="17" cy="12" r="4"/></svg>';
@@ -147,7 +174,7 @@ test('Cutout swatches support multiple paints, gradients, Auto, Invert and repea
 });
 
 test('standard preview and zoom follow the theme without recoloring area exports', async t => {
-	const page = await playground(t);
+	const page = await openSite(t);
 	await page.waitForSelector('#valid:visible');
 	const original = await page.textContent('#code');
 	const white = 'rgb(255, 255, 255)';
@@ -179,7 +206,7 @@ test('standard preview and zoom follow the theme without recoloring area exports
 });
 
 test('Iconify picker browses arbitrary collections, searches and imports through the local converter', async t => {
-	const page = await playground(t);
+	const page = await openSite(t);
 	const names = Array.from({length: 25}, (_, i) => 'shape-' + String(i).padStart(2, '0'));
 	const line = {body: '<path d="M2 2H22" stroke="currentColor" fill="none"/>'};
 	const shapes = {
@@ -287,7 +314,7 @@ test('Iconify picker browses arbitrary collections, searches and imports through
 });
 
 test('Agent skill shows the project instructions and copies the command and prompt', async t => {
-	const page = await playground(t);
+	const page = await openSite(t, {}, 'skill/');
 	await page.locator('body').evaluate(body => {
 		Object.defineProperty(navigator, 'clipboard', {
 			value: {
@@ -297,8 +324,7 @@ test('Agent skill shows the project instructions and copies the command and prom
 			},
 		});
 	});
-	await page.getByRole('button', {name: 'Agent skill'}).click();
-	const skill = page.getByRole('dialog', {name: 'Agent skill'});
+	const skill = page.getByRole('article');
 	await skill.getByRole('button', {name: 'Copy install command'}).click();
 	t.assert.strictEqual(await page.getAttribute('body', 'data-copied'), 'npx skills add simple-icons/standard');
 	await skill.getByRole('button', {name: 'Copy prompt'}).click();
@@ -308,7 +334,7 @@ test('Agent skill shows the project instructions and copies the command and prom
 });
 
 test('the close button stays clickable at the bottom of long dialogs', async t => {
-	const page = await playground(t);
+	const page = await openSite(t);
 	const check = async (trigger, expand) => {
 		await page.click(trigger);
 		const dialog = page.locator('dialog[open]');
@@ -328,13 +354,208 @@ test('the close button stays clickable at the bottom of long dialogs', async t =
 		t.assert.strictEqual(await dialog.count(), 0);
 	};
 
-	await check('[data-open="spec"]');
 	await check('[data-open="usage"]', true);
 	await page.setViewportSize({width: 320, height: 568});
 	await page.click('#theme');
 	t.assert.ok(await page.locator('html').evaluate(root => root.scrollWidth <= root.clientWidth));
-	await check('[data-open="skill"]', true);
-	await check('[data-open="spec"]');
+	await check('[data-open="usage"]', false);
 	await page.setViewportSize({width: 640, height: 320});
 	await check('#paste');
+});
+
+test('overview animates one comparison and yields to the user and reduced motion', async t => {
+	const page = await openSite(t, {reducedMotion: 'reduce'}, '');
+	const slider = page.locator('#compare');
+	const track = page.locator('.track');
+	const position = async time => track.evaluate((element, target) => {
+		const animations = element.getAnimations({subtree: true});
+		for (const animation of animations) {
+			animation.currentTime = target;
+		}
+
+		const box = element.parentElement.getBoundingClientRect();
+		const split = (element.getBoundingClientRect().left - box.left) / box.width;
+		const icons = element.querySelectorAll(':scope .pair:not([hidden]) svg');
+		const isAligned = [...icons].every(icon => Math.abs(icon.getBoundingClientRect().left - box.left) < 0.1);
+		return {split: Math.round(100 * split), aligned: isAligned};
+	}, time);
+	const playback = async () => track.evaluate(element => element.getAnimations()[0]?.playState);
+	t.assert.strictEqual(await playback(), 'paused');
+	await page.emulateMedia({reducedMotion: 'no-preference'});
+	await page.getByRole('button', {name: 'Phosphor · Ghost'}).click();
+	t.assert.strictEqual(await playback(), 'running');
+	t.assert.deepStrictEqual(await position(950), {split: 50, aligned: true});
+	t.assert.deepStrictEqual(await position(3000), {split: 85, aligned: true});
+	await slider.hover();
+	t.assert.strictEqual(await playback(), 'paused');
+	t.assert.strictEqual(await slider.inputValue(), '85');
+	await page.mouse.move(0, 0);
+	t.assert.strictEqual(await playback(), 'running');
+	t.assert.deepStrictEqual(await position(7000), {split: 15, aligned: true});
+	t.assert.strictEqual(await page.textContent('#caption'), 'Cut out the eyes');
+
+	await slider.press('ArrowRight');
+	await slider.blur();
+	t.assert.strictEqual(await slider.inputValue(), '16');
+	t.assert.strictEqual(await playback(), undefined);
+	t.assert.deepStrictEqual(await position(9000), {split: 16, aligned: true});
+	await page.getByRole('button', {name: 'Layers'}).click();
+	t.assert.strictEqual(await playback(), 'running');
+	t.assert.deepStrictEqual(await position(0), {split: 50, aligned: true});
+});
+
+test('overview compares real artwork and opens the selected icon in the playground', async t => {
+	const page = await openSite(t, {reducedMotion: 'reduce'}, '');
+	t.assert.strictEqual(page.workers().length, 0);
+	t.assert.strictEqual(validate(await page.textContent('#diamond')).title, 'Diamond');
+	await page.locator('#compare').press('ArrowRight');
+	t.assert.match(await page.getAttribute('#compare', 'aria-valuetext'), /^51% original/u);
+	t.assert.strictEqual(await page.getAttribute('.choices [aria-pressed="true"]', 'data-example'), 'layers');
+	await page.click('#theme');
+	const checkExample = async (name, strategy) => {
+		if (name !== 'Layers') {
+			await page.click('[data-example="' + name.toLowerCase() + '"]');
+		}
+
+		t.assert.strictEqual(await page.getAttribute('#try', 'href'), '/playground/?example=' + name.toLowerCase());
+		const path = await page.locator('.pair:visible .after path').getAttribute('d');
+		await page.click('#try');
+		await page.waitForSelector('#valid:visible');
+		t.assert.strictEqual(await page.getAttribute('html', 'class'), 'night');
+		const code = await page.textContent('#code');
+		t.assert.strictEqual(validate(code).title, name);
+		t.assert.strictEqual(await page.getAttribute('#samples [aria-pressed="true"] img', 'alt'), name);
+		t.assert.strictEqual(await page.getAttribute('[data-mode][aria-pressed="true"]', 'data-mode'), strategy);
+		// The native and browser engines may serialize equivalent contours differently.
+		const difference = await page.locator('body').evaluate((body, [expected, actual]) => {
+			const canvas = body.ownerDocument.createElement('canvas');
+			canvas.width = 512;
+			canvas.height = 512;
+			const context = canvas.getContext('2d');
+			context.scale(512 / 24, 512 / 24);
+			function draw(data) {
+				context.clearRect(0, 0, 24, 24);
+				const shape = new body.ownerDocument.defaultView.Path2D(data);
+				// eslint-disable-next-line unicorn/no-array-fill-with-reference-type -- CanvasRenderingContext2D.fill accepts a Path2D.
+				context.fill(shape);
+				return context.getImageData(0, 0, 512, 512).data;
+			}
+
+			const a = draw(expected);
+			const b = draw(actual);
+			let error = 0;
+			let coverage = 0;
+			for (let i = 3; i < a.length; i += 4) {
+				error += Math.abs(a[i] - b[i]);
+				coverage += Math.max(a[i], b[i]);
+			}
+
+			return error / coverage;
+		}, [path, code.match(/<path d="([^"]+)"/u)[1]]);
+		t.assert.ok(difference < 0.005);
+	};
+
+	await checkExample('Layers', 'gap');
+	await page.click('.brand');
+	await checkExample('Atom', 'gap');
+	await page.click('.brand');
+	await checkExample('Cloud', 'union');
+	await page.click('.brand');
+	await checkExample('Ghost', 'cutout');
+	await page.setViewportSize({width: 320, height: 740});
+	t.assert.ok(await page.locator('.controls').evaluate(row => row.scrollWidth <= row.clientWidth));
+	await page.getByRole('link', {name: 'Agent skill'}).click();
+	await page.waitForSelector('#skill-install:visible');
+});
+
+test('the five static pages have unique metadata and working section links without JavaScript', async t => {
+	const page = await openSite(t, {javaScriptEnabled: false}, '');
+	const routes = await page.locator('nav a').evaluateAll(links => links.map(link => link.pathname));
+	t.assert.deepStrictEqual(routes, ['/', '/specification/', '/playground/', '/integration/', '/skill/']);
+	await page.setViewportSize({width: 320, height: 640});
+	const images = new Set();
+	const checkPage = async route => {
+		await page.goto(new URL(route, page.url()).href);
+		const canonical = 'https://standard.simpleicons.org' + route;
+		t.assert.strictEqual(await page.getAttribute('link[rel="canonical"]', 'href'), canonical);
+		t.assert.strictEqual(await page.getAttribute('meta[property="og:url"]', 'content'), canonical);
+		const image = await page.getAttribute('meta[property="og:image"]', 'content');
+		images.add(image);
+		t.assert.strictEqual(await page.getAttribute('meta[name="twitter:image"]', 'content'), image);
+		t.assert.strictEqual(JSON.parse(await page.textContent('script[type="application/ld+json"]')).image, image);
+		t.assert.strictEqual(await page.getAttribute('meta[property="og:title"]', 'content'), await page.title());
+		const response = await page.request.get(new URL(new URL(image).pathname, page.url()).href);
+		t.assert.strictEqual(response.headers()['content-type'], 'image/png');
+		const png = await response.body();
+		t.assert.deepStrictEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+		t.assert.strictEqual(await page.getAttribute('nav [aria-current]', 'href'), route);
+		t.assert.strictEqual(await page.locator('h1').count(), 1);
+		if (route === '/specification/') {
+			t.assert.strictEqual(validate(await page.textContent('article pre')).title, 'Square');
+		}
+
+		const sections = await page.locator('.docs aside a').count();
+		t.assert.strictEqual(sections, await page.locator('.docs h2').count());
+		t.assert.ok(await page.locator('html').evaluate(root => root.scrollWidth <= root.clientWidth));
+		t.assert.ok(await page.locator('.docs aside a').evaluateAll(links => links.every(link => link.ownerDocument.querySelector(link.hash))));
+		return page.title();
+	};
+
+	const titles = new Set();
+	for (const route of routes) {
+		// Navigation must complete before the next route is visited in this tab.
+		// eslint-disable-next-line no-await-in-loop
+		titles.add(await checkPage(route));
+	}
+
+	t.assert.strictEqual(titles.size, routes.length);
+	t.assert.strictEqual(images.size, routes.length);
+});
+
+test('React Router keeps the same header, updates metadata and handles hash links and history', async t => {
+	const page = await openSite(t, {}, '');
+	const requests = [];
+	page.on('request', request => {
+		if (request.isNavigationRequest()) {
+			requests.push(request.url());
+		}
+	});
+	await page.locator('header').evaluate(header => {
+		header.dataset.initial = 'true';
+	});
+	await page.click('#theme');
+	await page.click('.routes a[href="/integration/#node"]');
+	await page.waitForSelector('body.integration #node');
+	t.assert.strictEqual(new URL(page.url()).hash, '#node');
+	const waitForHeading = async selector => {
+		const heading = await page.waitForSelector(selector);
+		await page.waitForFunction(node => {
+			const style = node.ownerDocument.defaultView.getComputedStyle(node);
+			return Math.abs(node.getBoundingClientRect().top - Number(style.scrollMarginTop.replace('px', ''))) < 2;
+		}, heading);
+	};
+
+	await waitForHeading('#node');
+	await page.click('aside a[href="#cli"]');
+	await page.waitForURL('**/integration/#cli');
+	await waitForHeading('#cli');
+	await page.click('nav a[href="/playground/"]');
+	await page.waitForSelector('#valid:visible');
+	const url = 'https://standard.simpleicons.org/playground/';
+	t.assert.strictEqual(await page.getAttribute('link[rel="canonical"]', 'href'), url);
+	t.assert.strictEqual(await page.getAttribute('meta[property="og:url"]', 'content'), url);
+	t.assert.strictEqual(await page.getAttribute('meta[property="og:title"]', 'content'), await page.title());
+	t.assert.strictEqual(await page.getAttribute('meta[name="twitter:image"]', 'content'), 'https://standard.simpleicons.org/social/playground.png');
+	t.assert.strictEqual(JSON.parse(await page.textContent('script[type="application/ld+json"]')).url, url);
+	await page.click('.play-links a[href="/specification/"]');
+	await page.waitForSelector('body.specification article');
+	await page.goBack();
+	await page.waitForSelector('#valid:visible');
+	await page.goForward();
+	await page.waitForSelector('body.specification article');
+	await page.click('.brand');
+	await page.waitForSelector('body.overview #compare');
+	t.assert.strictEqual(await page.getAttribute('header', 'data-initial'), 'true');
+	t.assert.strictEqual(await page.getAttribute('html', 'class'), 'night');
+	t.assert.deepStrictEqual(requests, []);
 });
