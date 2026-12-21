@@ -2,7 +2,7 @@ const origin = 'https://standard.simpleicons.org';
 export const pages = [
 	{
 		route: '/', label: 'Overview', type: 'WebSite',
-		imageAlt: 'Three overlapping blue and purple layers become a single black SVG path with gaps between the layers.',
+		imageAlt: 'Simple Icons Standard · One SVG format for icons from any library. Bloom shows its original colors on the left and a single black path on a grid on the right.',
 		description: 'Simple Icons Standard defines a 24 × 24 SVG format with a title and one monochrome path. Read the specification or convert and validate icons in your browser.',
 	},
 	{
