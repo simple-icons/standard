@@ -10,6 +10,7 @@
 <pre>npx simple-icons-standard convert camera.svg --title Camera -o camera-icon.svg
 npx simple-icons-standard validate camera-icon.svg
 npx simple-icons-standard validate icons/</pre>
+<p>With <code>-o</code>, the CLI prints a JSON report for each saved file. Auto can return exit code 0 with low confidence. Check <code>report.auto?.confidence</code> when reviewing a batch.</p>
 <h2 id="node">Node.js API</h2>
 <p>Provide a title if the source has none. Use <code>svg</code> for the complete file, <code>path</code> for the path data and <code>report</code> to review the conversion.</p>
 <pre>import {readFile} from 'node:fs/promises';
@@ -30,7 +31,8 @@ import path from './camera.svg?singlepath&amp;path';
 import areas from './camera.svg?singlepath&amp;areas';</pre>
 <p>The areas import uses the default order. To <a href="#areas">choose another order</a>, call <code>splitAreas</code> in Node.js.</p>
 <h2 id="colors">Color decisions</h2>
-<p>For multiple paints or visible transparency, review the icon before selecting a strategy. Union keeps the silhouette, Cutout removes selected paints and Gap separates overlapping layers. The API throws <code>Review</code> when a decision is needed.</p>
+<p>Auto selects a strategy for each icon by default. For multicolor inputs, it compares Union, Cutout and both Gap placements. Check <code>report.strategy</code> for the choice and <code>report.auto</code> for the reason, confidence and scores. Review low-confidence results at 24 pixels.</p>
+<p>To override Auto, choose Union to keep the silhouette, Cutout to remove selected paints or Gap to separate layers. Manual strategies omit <code>report.auto</code>. This example keeps the foreground intact.</p>
 <pre>const {svg} = convert(source, {
   title: 'Layers',
   strategy: 'gap',
@@ -46,7 +48,7 @@ const areas = splitAreas(path, 24, {order: 'counterclockwise'});</pre>
 <p>The playground and Vite plugin use <code>splitAreas</code> to check the silhouette with resvg. For a Canvas check, import <code>splitAreasCanvas</code> from <code>simple-icons-standard</code> and pass the same arguments. Both functions use the same area order. Antialiasing differences can affect whether a path near the error threshold triggers <code>Review</code>.</p>
 <p>The default <code>auto</code> follows regular rings clockwise and uses <code>reading</code> for other layouts. Reading order goes from left to right within each row, starting at the top. Both <code>clockwise</code> and <code>counterclockwise</code> start near twelve o’clock and visit the center last.</p>
 <p>See <a href="https://litomore.github.io/singlepath/#how-sorting-works">How sorting works</a> for an interactive walkthrough of the flower and grid examples.</p>
-<p>The playground keeps each region’s color when you change the order. If your code assigns colors by index, check those assignments after reordering. Keep the <a href="/specification/#optional-areas">area export</a> separate from the standard SVG.</p>
+<p>The splitter groups nested islands by their enclosing hole. The playground keeps each region’s color when you change the order. If your code assigns colors by index, check those assignments after reordering. Keep the <a href="/specification/#optional-areas">area export</a> separate from the standard SVG.</p>
 <h2 id="credits">Credits</h2>
 <p>The interface uses Lucide icons. The GitHub and Iconify marks come from Simple Icons. The examples include artwork from Lucide, Tabler and Phosphor. Singlepath powers conversion.</p>
 <details>

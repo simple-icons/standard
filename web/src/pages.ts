@@ -23,7 +23,7 @@ export const pages = [
 	{
 		route: '/skill/', label: 'Agent skill', type: 'TechArticle',
 		imageAlt: 'Agent skill · Convert and validate SVG icons with an agent.',
-		description: 'Install the Simple Icons Standard agent skill to batch convert SVGs, validate files and flag icons that need a color decision.',
+		description: 'Install the Simple Icons Standard agent skill to batch convert SVGs, validate files and flag low-confidence strategy choices.',
 	},
 ];
 

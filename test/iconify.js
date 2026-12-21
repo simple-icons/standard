@@ -9,58 +9,16 @@ import {
 	validate,
 } from 'simple-icons-standard';
 
-// These inputs deliberately require a paint decision, expansion or clipping
-// review. Keep the cases visible so changes to this list can be reviewed.
+// These inputs still require review after automatic strategy selection.
 const strokesOnly = process.argv.includes('--strokes');
 const expectedReviews = new Set(strokesOnly
 	? ['solar:pallete-2-linear', 'solar:qr-code-broken']
 	: [
-		'ph:approximate-equals-duotone',
-		'ph:calendar-slash-duotone',
-		'ph:chat-dots-duotone',
-		'ph:dice-two-duotone',
-		'ph:file-arrow-down-duotone',
-		'ph:needle-duotone',
-		'ph:sort-ascending-duotone',
 		'simple-icons:carrd',
-		'solar:file-bold-duotone',
-		'solar:home-2-line-duotone',
-		'solar:lightbulb-bold-duotone',
-		'solar:play-line-duotone',
-		'logos:atomic-icon',
-		'logos:bash',
-		'logos:datocms',
-		'logos:ffmpeg-icon',
-		'logos:imba',
 		'logos:opsgenie',
-		'logos:rxdb',
-		'logos:sonarqube',
 		'logos:suse',
-		'logos:tuple',
 		'logos:vivaldi',
-		'logos:xero',
-		'twemoji:camera',
-		'twemoji:backpack',
-		'twemoji:clapping-hands-medium-dark-skin-tone',
-		'twemoji:cut-of-meat',
-		'twemoji:farmer-medium-light-skin-tone',
-		'twemoji:flag-for-flag-liberia',
-		'twemoji:flag-south-korea',
-		'twemoji:handshake-medium-dark-skin-tone-medium-light-skin-tone',
-		'twemoji:kiss-person-person-light-skin-tone-medium-dark-skin-tone',
-		'twemoji:mahjong-red-dragon',
 		'twemoji:man-in-motorized-wheelchair-facing-right-medium-skin-tone',
-		'twemoji:man-supervillain-medium-dark-skin-tone',
-		'twemoji:merperson-light-skin-tone',
-		'twemoji:owl',
-		'twemoji:person-gesturing-ok-dark-skin-tone',
-		'twemoji:person-swimming-light-skin-tone',
-		'twemoji:raised-hand-medium-light-skin-tone',
-		'twemoji:snowboarder-dark-skin-tone',
-		'twemoji:up-exclamation-button',
-		'twemoji:woman-factory-worker',
-		'twemoji:woman-mountain-biking-dark-skin-tone',
-		'twemoji:women-holding-hands-light-skin-tone',
 	]);
 
 const sets = strokesOnly ? ['lucide', 'tabler', 'heroicons', 'solar'] : ['tabler', 'lucide', 'heroicons', 'mdi', 'ph', 'simple-icons', 'solar', 'logos', 'twemoji'];
@@ -110,7 +68,7 @@ for (const set of sets) {
 		const svg = iconToHTML(body, attributes);
 		try {
 			const source = inspect(svg);
-			if (title.endsWith('-duotone') && expectedReviews.has(id)) {
+			if (title.endsWith('-duotone') && source.colors.some(key => source.translucent[key])) {
 				checkDuotone({
 					id, title, svg, source,
 				});
@@ -123,7 +81,12 @@ for (const set of sets) {
 				assert.ok(splitAreas(icon.path).length > 0, id);
 			}
 
-			assert.ok(icon.report.alphaDifference <= 0.005, id);
+			assert.equal(icon.report.auto.strategy, icon.report.strategy, id);
+			assert.ok(icon.report.optimizationDifference <= 0.005, id);
+			if (source.colors.length === 1 && Object.keys(source.translucent).length === 0) {
+				assert.ok(icon.report.alphaDifference <= 0.005, id);
+			}
+
 			assert.equal(convert(icon.svg).svg, icon.svg, id);
 			if (source.parts.some(part => part.width > 0 && part.stroke !== 'none')) {
 				strokes++;
@@ -151,4 +114,4 @@ console.log({
 });
 assert.equal(duotones, strokesOnly ? 0 : 11);
 assert.deepEqual(reviews, expectedReviews);
-assert.equal(strokes, strokesOnly ? 398 : 62);
+assert.equal(strokes, strokesOnly ? 398 : 64);

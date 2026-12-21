@@ -1,5 +1,9 @@
 # Choosing a monochrome treatment
 
+Auto is the default in the CLI, Node.js API, Vite plugin and playground. It compares valid results for Union, Cutout and both Gap placements. With a single paint it uses Union. Review the choice at 24 px, especially when `report.auto.confidence` is low.
+
+See [How strategy selection works](https://litomore.github.io/singlepath/#how-strategy-selection-works) to compare the scores. Use `--gap` to adjust the gap width considered by Auto. To choose paints or placement yourself, use `--strategy cutout` with `--color` or `--strategy gap` with `--gap-mode`.
+
 Inspect the original when paint affects the result. The inspection script uses the Node.js API. [Install the package](integration.md) in your project and set `input` to the SVG file path.
 
 ```sh
@@ -17,6 +21,7 @@ Use the exact keys in `colors`. White is opaque. A faint layer can complete the 
 
 | Intended result | CLI options | Inspect at icon size |
 | --- | --- | --- |
+| Automatic selection | `--strategy auto` (default) | Are the important details still visible? |
 | One solid silhouette | `--strategy union` | Do letters, counters or overlapping shapes disappear? |
 | Interior detail becomes transparent | `--strategy cutout --color '#ffffff'` | Does the surrounding rim stay intact? |
 | Preserve an overlapping foreground shape | `--strategy gap --gap 0.5 --gap-mode layered` | Does removing space from the lower shape break a thin edge? |

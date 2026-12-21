@@ -12,7 +12,7 @@ For one-off conversions, [run the CLI](../SKILL.md#run-the-cli) with `npx`.
 
 Point your agent at [SKILL.md](../SKILL.md) or invoke the installed skill with a request like this.
 
-> Use $simple-icons-standard to convert these SVGs into a new folder. Validate the results and show me any icons that need a color decision.
+> Use $simple-icons-standard to convert the SVGs in `icons/` into a new folder. Validate each file, report the strategy chosen for each icon and flag low-confidence results.
 
 ## Node.js
 
@@ -27,7 +27,15 @@ validate(svg);
 
 The result includes the complete `svg`, the `path` data for rendering and a conversion `report` with the chosen strategy and visual differences. Pass a title when the source lacks one. The API receives no filename.
 
-For several paints, choose a [treatment](strategies.md) and pass its options alongside the title. For example, use `{strategy: 'cutout', color: 'currentColor@0.2'}` to remove a faint fill or `{strategy: 'gap', gap: 0.5, gapMode: 'layered'}` to separate overlapping layers. Cutout accepts an array of paint keys. Catch the exported `Review` class to distinguish icons that need a decision from other failures.
+By default, Auto selects a [treatment](strategies.md) for each icon. Read `report.strategy` for the selected strategy. Auto also returns `report.auto` with confidence, reason and scores. A multicolor input can now return a validated SVG even when confidence is low.
+
+```js
+if (report.auto?.confidence === 'low') {
+  console.warn(report.title, report.strategy, report.auto.reason);
+}
+```
+
+To override Auto, pass a strategy alongside the title. For example, use `{strategy: 'cutout', color: 'currentColor@0.2'}` to remove a faint fill or `{strategy: 'gap', gap: 0.5, gapMode: 'layered'}` to separate overlapping layers. Cutout accepts an array of paint keys. Catch the exported `Review` class to distinguish icons that need a decision from other failures.
 
 ## Recoloring
 
@@ -77,7 +85,7 @@ const areas = splitAreas(path, 24, {order: 'counterclockwise'});
 | `counterclockwise` | Start near twelve o’clock, move counterclockwise and finish at the center |
 | `reading` | Top row first, left to right within each row |
 
-If you assign colors by index, check the colors whenever you change the artwork or the order.
+Nested islands are grouped by the hole that contains them. The splitter visits each enclosing area first, then the islands in each occupied hole. Check any colors assigned by index when upgrading or changing the artwork or order.
 
 See [How sorting works](https://litomore.github.io/singlepath/#how-sorting-works) for an interactive walkthrough of how Singlepath distinguishes a ring from a grid. For the calculations behind each step, read [How Singlepath orders areas](https://github.com/LitoMore/singlepath/blob/main/references/area-order.md).
 

@@ -138,6 +138,13 @@
 				<div class="segments">
 					<button
 						type="button"
+						data-mode="auto"
+						title="Choose a strategy automatically"
+					>
+						<i data-tool-icon="wand-sparkles"></i>Auto
+					</button>
+					<button
+						type="button"
 						data-mode="union"
 						title="Combine all visible shapes"
 					>
@@ -161,6 +168,14 @@
 			</div>
 		</div>
 		<div id="settings" hidden>
+			<p
+				id="recommendation"
+				hidden
+				role="status"
+			>
+				<strong></strong>
+				<span></span>
+			</p>
 			<div id="cut" hidden>
 				<div class="cut-label">
 					<span id="cut-title">Cutout paints</span>
@@ -176,7 +191,7 @@
 						id="auto-cut"
 						type="button"
 						title="Suggest cutouts by outline and color"
-					>Auto</button>
+					>Suggest</button>
 					<button
 						id="invert-cut"
 						type="button"

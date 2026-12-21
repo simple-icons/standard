@@ -58,16 +58,14 @@ globalThis.addEventListener('message', ({data}: MessageEvent<Request>) => {
 				title: source.title,
 				inputValid: isInputValid,
 			};
-			if (source.colors.length === 1 || options.strategy) {
-				// Resolve Auto in Singlepath and expose the chosen paints in the integration snippets.
-				const settings = {
-					...options,
-					title: options.title ?? (source.title || data.fallbackTitle),
-					suggestCutout: options.strategy === 'cutout' && options.color === undefined,
-				};
-				reply.icon = convert(xml, settings);
-				validate(reply.icon.svg);
-			}
+			const settings = {
+				...options,
+				title: options.title ?? (source.title || data.fallbackTitle),
+				// The Cutout paint suggestion is independent of the Auto strategy.
+				suggestCutout: options.strategy === 'cutout' && options.color === undefined,
+			};
+			reply.icon = convert(xml, settings);
+			validate(reply.icon.svg);
 		}
 	} catch (error) {
 		reply.error = error instanceof Error ? error.message : String(error);

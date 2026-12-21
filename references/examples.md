@@ -4,10 +4,11 @@ Use Node.js 22.18 or later and run the [CLI](../SKILL.md#run-the-cli) with `npx`
 
 ## Playground
 
-[Open the playground](https://standard.simpleicons.org/playground/) and drop in a file or paste SVG markup. Conversion runs in the browser. Choosing **Pick from Iconify** contacts Iconify and may also load a collection from jsDelivr. Search by keyword, browse a collection or enter an ID such as `tabler:fish`. Check the source and license linked in the picker before reusing an icon.
+[Open the playground](https://standard.simpleicons.org/playground/) and drop in a file or paste SVG markup. Conversion runs in the browser. For multicolor imports, **Auto** shows its choice, confidence and reason. Select **Union**, **Cutout** or **Gap** to override it. Choosing **Pick from Iconify** contacts Iconify and may also load a collection from jsDelivr. Search by keyword, browse a collection or enter an ID such as `tabler:fish`. Check the source and license linked in the picker before reusing an icon.
 
 - Try `ph:airplane-duotone`. **Union** gives you a solid plane. **Cutout** lets you remove the 20% fill and keep the outline.
-- Try **Layers**. **Gap** keeps the three layers distinct. In **Cutout**, select the swatches to remove. **Auto** suggests a selection and **Invert** swaps the paints to keep and remove.
+- Try **Target**. Auto chooses Cutout to keep the central dot and outer ring. Select **Gap** and change the width to 0.3 to see the two circular gaps.
+- Try **Layers**. **Gap** keeps the three layers distinct. In **Cutout**, select the swatches to remove. **Suggest** selects paints to remove and **Invert** swaps the paints to keep and remove.
 - Try **Bloom → Areas**. Hover over a numbered thumbnail or focus it with Tab to highlight its petal. Choose **Color areas**, recolor petal 2, then change **Order** to **Counterclockwise**. The same petal now appears as number 12 and keeps its color. Switch back to **SVG** for the single path.
 
 Open **Use these settings in code** to copy the CLI, Node.js or Vite example. With **Areas** selected, the Node.js example includes your [area order](integration.md#area-order).
@@ -65,7 +66,7 @@ Set `sources` to a directory of SVG files and `destination` to a fresh directory
 npx simple-icons-standard convert "$sources" -o "$destination"
 ```
 
-Capture the exit code before running another command. Read JSON lines from both streams. Successes go to stdout and diagnostics go to stderr.
+Capture the exit code before running another command. Read JSON lines from both streams. Successes go to stdout and diagnostics go to stderr. For each success, check `report.strategy`. Flag any result with `report.auto?.confidence === 'low'` for visual review, even on exit 0. Manual strategies omit `report.auto`.
 
 | Exit | Meaning | Next action |
 | --- | --- | --- |

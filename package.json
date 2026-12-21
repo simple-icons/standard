@@ -61,7 +61,7 @@
 		"vite-plugin"
 	],
 	"dependencies": {
-		"singlepath": "0.0.5"
+		"singlepath": "0.0.6"
 	},
 	"devDependencies": {
 		"@iconify-json/heroicons": "1.2.3",

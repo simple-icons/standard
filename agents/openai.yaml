@@ -1,4 +1,4 @@
 interface:
   display_name: "Simple Icons Standard"
   short_description: "Convert and validate 24 × 24 single-path SVG icons"
-  default_prompt: "Use $simple-icons-standard to convert this SVG, validate the saved file and compare the result with the original."
+  default_prompt: "Use $simple-icons-standard to convert this SVG, validate the saved file and explain how the selected strategy affects the icon at 24 px."

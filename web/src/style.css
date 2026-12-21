@@ -438,6 +438,16 @@ h1 {
 	border-top: 1px solid var(--line);
 	font-size: 13px;
 }
+#recommendation {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	color: var(--sub);
+}
+#recommendation strong {
+	font-weight: 580;
+	color: var(--ink);
+}
 #settings label {
 	display: flex;
 	align-items: center;
@@ -759,6 +769,15 @@ summary {
 	padding: 12px 18px;
 	border-radius: 10px;
 }
+@media (max-width: 1040px) {
+	.strategy > span,
+	.examples > span {
+		display: none;
+	}
+	.segments button {
+		padding: 0 9px;
+	}
+}
 @media (max-width: 940px) {
 	.wrap {
 		width: 93%;
@@ -775,8 +794,9 @@ summary {
 	.button {
 		padding: 0 12px;
 	}
-	.strategy > span,
-	.examples > span {
+}
+@media (max-width: 850px) {
+	.segments svg {
 		display: none;
 	}
 }
@@ -988,6 +1008,10 @@ summary {
 	}
 }
 @media (max-width: 370px) {
+	.intro {
+		margin-block: 16px 12px;
+		gap: 12px;
+	}
 	#valid {
 		font-size: 0;
 		gap: 0;
@@ -1218,6 +1242,10 @@ summary {
 @media (max-width: 760px) {
 	#settings {
 		padding: 12px 14px;
+	}
+	#settings:has(#recommendation:not([hidden])) {
+		padding-block: 8px;
+		font-size: 12px;
 	}
 	#cut {
 		flex-wrap: wrap;

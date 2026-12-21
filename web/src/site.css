@@ -84,6 +84,12 @@ body:not(.playground) footer {
 	.playground .output {
 		margin-top: 16px;
 	}
+	.playground #settings:has(#recommendation:not([hidden])) {
+		padding-block: 7px;
+	}
+	.playground:has(#recommendation:not([hidden])) .output-body {
+		height: 118px;
+	}
 	.play-links {
 		margin-top: 14px;
 	}

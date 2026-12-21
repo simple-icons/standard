@@ -22,10 +22,10 @@ simple-icons-standard convert INPUT_DIR -o OUTPUT_DIR
 simple-icons-standard validate FILE_OR_DIR
 
 Conversion options
-  --strategy union|cutout|gap
-  --color PAINT   Repeat to cut out multiple paints
-  --gap WIDTH     Gap in 24-unit output coordinates
-  --gap-mode centered|layered
+  --strategy auto|union|cutout|gap  (default: auto)
+  --color PAINT   Repeat with --strategy cutout to remove multiple paints
+  --gap WIDTH     Gap in 24-unit output coordinates for auto or gap
+  --gap-mode centered|layered  (with --strategy gap)
 
 Exit codes  0 passed, 1 failed, 2 needs review`;
 

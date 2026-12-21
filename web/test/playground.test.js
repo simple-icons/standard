@@ -105,16 +105,61 @@ test('local playground converts, splits and downloads separate exports', async t
 		'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="red"/><circle cx="12" cy="12" r="5" fill="white"/></svg>',
 	);
 	await page.click('form .primary');
-	await page.getByText(/Choose a strategy/u).waitFor();
-	t.assert.ok(await page.locator('#download').isDisabled());
+	await check();
+	t.assert.strictEqual(await page.getAttribute('[data-mode="auto"]', 'aria-pressed'), 'true');
+	t.assert.match(await page.textContent('#recommendation'), /Auto chose cutout/u);
+	t.assert.ok(await page.isEnabled('#download'));
+	const automatic = await code();
 	await page.click('[data-mode="cutout"]');
 	await check();
+	t.assert.strictEqual(await code(), automatic);
 	t.assert.ok(await page.locator('html').evaluate(root => root.scrollWidth <= root.clientWidth));
 	await page.click('#paste');
 	await page.fill('#markup', '<svg viewBox="0 0 24 24"><script>throw Error("executed")</script></svg>');
 	await page.click('form .primary');
 	await page.getByText(/remove <script>/u).waitFor();
 	t.assert.ok(await page.locator('#download').isDisabled());
+});
+
+test('Target keeps circular gaps and can return to Auto after manual adjustments', async t => {
+	const page = await openSite(t, {}, 'playground/?example=target');
+	await page.waitForSelector('#recommendation:visible');
+	const original = await page.textContent('#code');
+	await page.click('[data-mode="gap"]');
+	await page.waitForSelector('#valid:visible');
+	const checkGap = async gap => {
+		await page.locator('#gap').fill(String(gap));
+		await page.waitForSelector('#valid:visible');
+		const {error, contours} = await page.locator('#code').evaluate((code, width) => {
+			const path = code.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'path');
+			const d = code.textContent.match(/ d="([^"]+)"/u)[1];
+			path.setAttribute('d', d);
+			const middle = 7 * 12 / 11;
+			const inner = middle / 2;
+			const radii = [12, middle + width, middle, inner + width, inner];
+			const length = path.getTotalLength();
+			let worst = 0;
+			for (let i = 0; i < 1000; i++) {
+				const {x, y} = path.getPointAtLength(length * i / 1000);
+				const radius = Math.hypot(x - 12, y - 12);
+				worst = Math.max(worst, Math.min(...radii.map(r => Math.abs(radius - r))));
+			}
+
+			return {error: worst, contours: d.match(/m/giu).length};
+		}, gap);
+		t.assert.strictEqual(contours, 5);
+		t.assert.ok(error < 0.005, 'Radius error at gap ' + gap + ' was ' + error);
+	};
+
+	await checkGap(0.1);
+	await checkGap(0.3);
+	await checkGap(0.6);
+	await page.click('[data-mode="auto"]');
+	await page.waitForSelector('#recommendation:visible');
+	t.assert.strictEqual(await page.textContent('#code'), original);
+	await page.click('[data-open="usage"]');
+	t.assert.match(await page.textContent('#cli'), /--strategy 'auto'/u);
+	t.assert.doesNotMatch(await page.textContent('#cli'), /--gap|--color/u);
 });
 
 test('area hover and keyboard focus highlight only the preview without moving the page', async t => {
@@ -225,7 +270,7 @@ test('area order updates the path list and colored export while colors stay with
 	t.assert.deepStrictEqual(JSON.parse(await code()), petals);
 });
 
-test('Cutout swatches support multiple paints, gradients, Auto, Invert and repeatable snippets', async t => {
+test('Cutout swatches support multiple paints, gradients, Suggest, Invert and repeatable snippets', async t => {
 	const page = await openSite(t);
 	const xml
 		= '<svg viewBox="0 0 24 24"><defs><linearGradient id="g"><stop stop-color="blue"/><stop offset="1" stop-color="white"/></linearGradient></defs>'
@@ -233,7 +278,7 @@ test('Cutout swatches support multiple paints, gradients, Auto, Invert and repea
 	await page.click('#paste');
 	await page.fill('#markup', xml);
 	await page.click('#editorForm .primary');
-	await page.getByText(/Choose a strategy/u).waitFor();
+	await page.waitForSelector('#recommendation:visible');
 	const check = async keys => {
 		await page.waitForSelector('#valid:visible');
 		const selected = await page
@@ -436,17 +481,20 @@ test('Iconify picker browses arbitrary collections, searches and imports through
 	await page.click('#choose-set');
 	await page.click('#sets [title="backup"]');
 	await page.click('[title="backup:dim"]');
-	await page.getByText(/convert opacity levels/u).waitFor();
-	t.assert.ok(await page.isDisabled('#download'));
+	await page.waitForSelector('#recommendation:visible');
+	t.assert.ok(await page.isEnabled('#download'));
+	const automatic = await page.textContent('#code');
 	await page.click('[data-mode="cutout"]');
 	await page.waitForSelector('#valid:visible');
+	t.assert.strictEqual(await page.textContent('#code'), automatic);
 	const dim = page.locator('[data-paint="currentColor@0.4"]');
-	t.assert.strictEqual(await dim.getAttribute('aria-pressed'), 'true');
+	t.assert.strictEqual(await dim.getAttribute('aria-pressed'), 'false');
 	t.assert.match(await dim.getAttribute('aria-label'), /40%/u);
 	t.assert.strictEqual(await dim.locator('span').evaluate(element => element.ownerDocument.defaultView.getComputedStyle(element).opacity), '0.4');
-	await page.click('[data-paint="currentColor"]');
+	await dim.click();
 	await page.waitForSelector('#valid:visible');
-	t.assert.strictEqual(await dim.getAttribute('aria-pressed'), 'false');
+	t.assert.strictEqual(await dim.getAttribute('aria-pressed'), 'true');
+	t.assert.notStrictEqual(await page.textContent('#code'), automatic);
 	t.assert.strictEqual(await page.locator('[data-paint][aria-pressed=true]').count(), 1);
 	t.assert.doesNotMatch(await page.textContent('#code'), /opacity|currentColor/u);
 	await page.click('[data-mode="union"]');

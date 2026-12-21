@@ -14,6 +14,7 @@ import {
 	Pencil,
 	Search,
 	Upload,
+	WandSparkles,
 	X,
 	createElement,
 	createIcons,
@@ -81,6 +82,7 @@ export function mountPlayground(root: HTMLElement) {
 			Pencil,
 			Search,
 			Upload,
+			WandSparkles,
 		},
 		/* eslint-enable @typescript-eslint/naming-convention */
 		attrs: {'aria-hidden': 'true'},
@@ -240,7 +242,15 @@ export function mountPlayground(root: HTMLElement) {
 
 		element('#cut').hidden = options.strategy !== 'cutout' || !isMulti;
 		element('#size').hidden = options.strategy !== 'gap' || !isMulti;
-		element('#settings').hidden = element('#cut').hidden === true && element('#size').hidden === true;
+		const auto = icon?.report.auto;
+		element('#recommendation').hidden = !isMulti || !auto;
+		if (isMulti && auto) {
+			const treatment = auto.gapMode ? auto.gapMode + ' gap' : auto.strategy;
+			element('#recommendation strong').textContent = 'Auto chose ' + treatment + ' · ' + auto.confidence + ' confidence';
+			element('#recommendation span').textContent = auto.reason;
+		}
+
+		element('#settings').hidden = !isMulti || (!auto && options.strategy !== 'cutout' && options.strategy !== 'gap');
 		if (meta && element('#cut').hidden === false) {
 			// Keep the same buttons on each conversion to preserve keyboard focus.
 			const data = meta;
@@ -316,10 +326,7 @@ export function mountPlayground(root: HTMLElement) {
 
 		result.hidden = !icon;
 		element('#metrics').hidden = !icon;
-		const prompt = meta?.colors.some(key => meta?.translucent[key]) === true
-			? 'Choose a strategy to convert opacity levels to solid shapes. Cutout can remove a faint layer.'
-			: 'Choose a strategy below to convert this multicolor SVG.';
-		notice(reply.error ?? (icon ? '' : prompt));
+		notice(reply.error ?? '');
 		settings();
 		showOutput();
 	}
@@ -385,7 +392,7 @@ export function mountPlayground(root: HTMLElement) {
 		element('#count').textContent = '';
 		tab = 'svg';
 		order.value = 'auto';
-		options = {...initial};
+		options = {strategy: 'auto', ...initial};
 		savedCutout = undefined;
 		paint.replaceChildren();
 		for (const [i, button] of buttons('#samples button').entries()) {
@@ -475,11 +482,12 @@ export function mountPlayground(root: HTMLElement) {
 		options = {title: options.title, strategy};
 		if (strategy === 'cutout' && meta) {
 			const {colors, translucent} = meta;
-			options.color = savedCutout ?? colors.find(key => translucent[key]);
+			options.color = savedCutout ?? icon?.report.color ?? colors.find(key => translucent[key]);
 		}
 
 		if (strategy === 'gap') {
-			Object.assign(options, {gap: 0.5, gapMode: 'layered'});
+			options.gap = icon?.report.gap ?? 0.5;
+			options.gapMode = icon?.report.gapMode ?? 'layered';
 		}
 
 		run();

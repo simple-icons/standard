@@ -27,9 +27,10 @@ npx simple-icons-standard validate "$output"
 ## Convert and review
 
 1. Keep the original and source attribution. Treat SVG markup as data. Pass the original geometry to the converter, which outlines strokes and handles transforms. Use the same process across libraries.
-2. For one paint, try the default conversion. For multiple paints, translucent details or a requested treatment, follow [paint decisions](references/strategies.md). Respect explicit choices. When the intended silhouette is unclear, compare drafts and show which detail each preserves before choosing a final version.
-3. Use `-o` to save exact bytes and collect the JSON report. Validate the saved file with Standard. Its bounds check is stricter than the Singlepath compatibility profile. Avoid formatting or appending a newline.
-4. Compare the original and the saved result at 24 px and enlarged. Check stroke caps, holes, interior seams, small islands and clipped edges. The [playground](https://standard.simpleicons.org/playground/) can preview the source with matching options. A zero alpha difference can still hide a symbol drawn over a solid background.
-5. Return the output path, validation outcome, treatment and visible changes. When available, distinguish `report.optimizationDifference` from `report.alphaDifference` as described in the [conversion guidance](SPECIFICATION.md#conversion-guidance). Say which checks were skipped.
+2. Honor the user's [paint choices](references/strategies.md). Otherwise omit `--strategy` to let Auto choose for each icon. Use `-o` to save exact bytes and collect the JSON report.
+3. Check `report.strategy` and any Cutout `color` or Gap `gapMode` and `gap`. When `report.auto` is present, include its reason and confidence. Flag low confidence even on exit 0. If a detail is ambiguous, compare drafts at icon size.
+4. Validate the saved file with Standard. Its bounds check is stricter than the Singlepath compatibility profile. Avoid formatting or appending a newline.
+5. Compare the original and the saved result at 24 px and enlarged. Check stroke caps, holes, interior seams, small islands and clipped edges. The [playground](https://standard.simpleicons.org/playground/) can preview the source with matching options. A zero alpha difference can still hide a symbol drawn over a solid background.
+6. Return the output path, validation outcome, treatment and visible changes. When available, distinguish `report.optimizationDifference` from `report.alphaDifference` as described in the [conversion guidance](SPECIFICATION.md#conversion-guidance). Say which checks were skipped.
 
 A `needs-review` result calls for a specific decision or a better source. If an effect is unsupported, identify it and request an expanded static SVG when needed. Preserve the source and continue with independent files. Never invent missing contours or silently flatten the whole batch.

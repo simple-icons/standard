@@ -42,9 +42,15 @@ test('canonical, portable output and strict bounds', t => {
 	t.assert.throws(() => convert(square), Review);
 });
 
-test('a color decision is explicit, and splitting a ring keeps its hole', t => {
-	t.assert.throws(() => convert(colors, {title: 'Ring'}), Review);
-	const {path: data} = convert(colors, {title: 'Ring', strategy: 'cutout', color: 'white'});
+test('Auto chooses a cutout by default, and splitting the ring keeps its hole', t => {
+	const {report, svg} = convert(colors, {title: 'Ring'});
+	t.assert.strictEqual(report.strategy, 'cutout');
+	t.assert.strictEqual(report.auto.strategy, report.strategy);
+	t.assert.strictEqual(report.color, '#ffffff');
+	t.assert.strictEqual(convert(colors, {title: 'Ring', strategy: 'auto'}).svg, svg);
+	t.assert.notStrictEqual(convert(colors, {title: 'Ring', strategy: 'union'}).svg, svg);
+	const {path: data, svg: manual} = convert(colors, {title: 'Ring', strategy: 'cutout', color: 'white'});
+	t.assert.strictEqual(manual, svg);
 	const parts = splitAreas(data);
 	t.assert.strictEqual(parts.length, 1);
 	t.assert.strictEqual(parts[0].match(/M/gu).length, 2);
@@ -66,10 +72,15 @@ test('CLI preserves sources, creates nested files and continues past review item
 	const source = path.join(input, 'shapes/square.svg');
 	writeFileSync(source, square);
 	writeFileSync(path.join(input, 'colors.svg'), colors);
+	writeFileSync(path.join(input, 'dashed.svg'), '<svg viewBox="0 0 24 24"><path stroke="red" stroke-dasharray="1 2" d="M0 12H24"/></svg>');
 	const run = cli('convert', input, '-o', output);
 	t.assert.strictEqual(run.status, 2, run.stderr);
 	t.assert.match(run.stderr, /needs-review/u);
-	t.assert.strictEqual(existsSync(path.join(output, 'colors.svg')), false);
+	t.assert.strictEqual(existsSync(path.join(output, 'dashed.svg')), false);
+	const auto = cli('convert', path.join(input, 'colors.svg'), '--strategy', 'auto');
+	t.assert.strictEqual(auto.status, 0, auto.stderr);
+	t.assert.strictEqual(readFileSync(path.join(output, 'colors.svg'), 'utf8'), auto.stdout);
+	t.assert.strictEqual(JSON.parse(run.stdout.split('\n', 1)[0]).report.auto.strategy, 'cutout');
 	const normalized = readFileSync(path.join(output, 'shapes/square.svg'), 'utf8');
 	t.assert.strictEqual(normalized, convert(square, {title: 'square'}).svg);
 	t.assert.strictEqual(cli('validate', output).status, 0);
@@ -81,11 +92,13 @@ test('CLI preserves sources, creates nested files and continues past review item
 test('Vite emits data for explicit imports and leaves plain SVG imports to Vite', async t => {
 	const root = workspace(t);
 	writeFileSync(path.join(root, 'dots.svg'), icon);
+	writeFileSync(path.join(root, 'ring.svg'), colors);
 	writeFileSync(path.join(root, 'entry.js'), `
 		import svg from './dots.svg?singlepath';
 		import path from './dots.svg?singlepath&path';
 		import areas from './dots.svg?singlepath&areas';
 		import url from './dots.svg';
+		export {default as ring} from './ring.svg?singlepath';
 		export {svg, path, areas, url};
 	`);
 	const config = {root, configFile: false, logLevel: 'silent'};
@@ -98,6 +111,7 @@ test('Vite emits data for explicit imports and leaves plain SVG imports to Vite'
 	const module = await import('data:text/javascript;base64,' + Buffer.from(chunk.code).toString('base64'));
 	const expected = convert(icon);
 	t.assert.strictEqual(module.svg, expected.svg);
+	t.assert.strictEqual(module.ring, convert(colors, {title: 'ring'}).svg);
 	t.assert.strictEqual(module.path, expected.path);
 	t.assert.deepStrictEqual(module.areas, splitAreas(expected.path));
 	t.assert.match(module.url, /^data:image\/svg/u);

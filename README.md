@@ -6,7 +6,7 @@
 
 A toolbar might use a Lucide camera, a Tabler pencil and a custom logo. Each SVG can have different strokes, fills and viewBox dimensions. Convert them once, then render all three with the same component. Set `fill="currentColor"` on the component and each icon follows the text color.
 
-The converter uses [Singlepath](https://github.com/LitoMore/singlepath) to turn strokes into filled outlines. For multicolor icons, [choose how to preserve details](references/strategies.md) with Union, Cutout or Gap. The validator can check a whole icon set in CI without rewriting any files.
+The converter uses [Singlepath](https://github.com/LitoMore/singlepath) to turn strokes into filled outlines. For multicolor icons, Auto compares Union, Cutout and Gap and selects a result. You can [override the choice](references/strategies.md) to preserve specific details. The validator can check a whole icon set in CI without rewriting any files.
 
 ## Try the playground
 
@@ -34,7 +34,7 @@ npx skills add simple-icons/standard
 
 Then try this prompt.
 
-> Use $simple-icons-standard to convert the SVGs in `icons/` into a new folder. Validate each result and flag any icons that need a color decision.
+> Use $simple-icons-standard to convert the SVGs in `icons/` into a new folder. Validate each file, report the strategy chosen for each icon and flag low-confidence results.
 
 ### CLI
 
