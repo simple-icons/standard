@@ -45,7 +45,9 @@ Run `npm run check` to lint the project, type-check the package and playground, 
 
 After `npm ci`, run `npm run dev -w web` and open the printed URL. Select Playground or visit `/playground/` for the converter. The playground imports `src/index.ts` directly, so the package needs no separate build for local development. Vite renders the specification from this package's Markdown file.
 
-The playground runs conversions in a module worker. Vite resolves the shared API's `singlepath` imports to the browser build. The worker imports `reference` from `singlepath/browser` for the original preview. [Singlepath](https://github.com/LitoMore/singlepath) bundles its WebAssembly modules and releases native paths automatically.
+The playground runs conversions in a module worker and uses `reference` from [Singlepath](https://github.com/LitoMore/singlepath) for the original preview. Import from `singlepath` in both the worker and the shared API. Vite selects the browser build, which bundles its WebAssembly modules and releases native paths automatically.
+
+The package exports both `splitAreas` and `splitAreasCanvas`. The playground and Vite plugin use `splitAreas` to check the silhouette with resvg. Switching the worker to `splitAreasCanvas` would still leave resvg in the bundle because conversion and validation need it. Canvas antialiasing can also change which icons trigger `Review` near the error threshold.
 
 | Workspace command | Root shortcut | Purpose |
 | --- | --- | --- |

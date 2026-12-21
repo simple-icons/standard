@@ -18,7 +18,7 @@ import {
 	createElement,
 	createIcons,
 } from 'lucide';
-import type {AreaOrder} from 'singlepath/browser';
+import type {AreaOrder} from 'singlepath';
 import type {Options} from '../../src/index.ts';
 import {copyText, toast} from './copy.ts';
 import {areaEditor} from './areas.ts';

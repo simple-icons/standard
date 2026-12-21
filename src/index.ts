@@ -5,7 +5,9 @@ import {
 	type Options as SinglepathOptions,
 } from 'singlepath';
 
-export {inspect, Review, splitAreas} from 'singlepath';
+export {
+	inspect, Review, splitAreas, splitAreasCanvas,
+} from 'singlepath';
 export type Options = Pick<SinglepathOptions, 'title' | 'strategy' | 'gap' | 'gapMode' | 'color'>;
 
 // Compatibility mode in Singlepath accepts overshoot with a warning.

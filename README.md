@@ -57,7 +57,7 @@ const source = await readFile('camera.svg', 'utf8');
 const {svg, path} = convert(source, {title: 'Camera'});
 ```
 
-For a separate path per region, import `splitAreas` from the same package. Call `splitAreas(path)` for the default order or `splitAreas(path, 24, {order: 'reading'})` to [choose an order](references/integration.md#area-order).
+For a separate path per region, import `splitAreas` from the same package. Call `splitAreas(path)` for the default order or `splitAreas(path, 24, {order: 'reading'})` to [choose an order](references/integration.md#area-order). The package also exports [`splitAreasCanvas`](references/integration.md#canvas) for checking the silhouette with Canvas.
 
 ### Vite plugin
 

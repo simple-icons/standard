@@ -11,7 +11,7 @@ Use the [specification](SPECIFICATION.md) as the authority for file conformance.
 
 - **Check only** — Run `npx simple-icons-standard validate "$input"` on the original bytes of a file or directory. Report failures by file and leave the inputs unchanged.
 - **Convert or review** — Start with the original static SVG. For an Iconify ID, resolve the icon and its collection metadata first. See [worked examples](references/examples.md) for Iconify, strokes and batch runs.
-- **Recolor or integrate** — See [integration](references/integration.md) for the Node.js API, optional area exports and Vite. Use `splitAreas(path, 24, {order})` when the user specifies an [area order](references/integration.md#area-order). Keep colored derivatives separate from the standard file.
+- **Recolor or integrate** — See [integration](references/integration.md) for the Node.js API, optional area exports and Vite. Use `splitAreas(path, 24, {order})` when the user specifies an [area order](references/integration.md#area-order). For [Canvas checks](references/integration.md#canvas), import `splitAreasCanvas` from the same package and pass the same arguments. Keep colored derivatives separate from the standard file.
 
 ## Run the CLI
 

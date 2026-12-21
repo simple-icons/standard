@@ -17,6 +17,7 @@ import {
 	convert,
 	Review,
 	splitAreas,
+	splitAreasCanvas,
 	validate,
 } from 'simple-icons-standard';
 import simpleIcons from 'simple-icons-standard/vite';
@@ -48,6 +49,13 @@ test('a color decision is explicit, and splitting a ring keeps its hole', t => {
 	t.assert.strictEqual(parts.length, 1);
 	t.assert.strictEqual(parts[0].match(/M/gu).length, 2);
 	t.assert.strictEqual(splitAreas(convert(icon).path).length, 2);
+});
+
+test('the Canvas splitter returns the same paths in the requested order', t => {
+	const {path: data} = convert(icon);
+	t.assert.deepStrictEqual(splitAreasCanvas(data), splitAreas(data));
+	const options = {order: 'clockwise'};
+	t.assert.deepStrictEqual(splitAreasCanvas(data, 24, options), splitAreas(data, 24, options));
 });
 
 test('CLI preserves sources, creates nested files and continues past review items', t => {

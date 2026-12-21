@@ -43,6 +43,7 @@ import areas from './camera.svg?singlepath&amp;areas';</pre>
 <pre>import {splitAreas} from 'simple-icons-standard';
 
 const areas = splitAreas(path, 24, {order: 'counterclockwise'});</pre>
+<p>The playground and Vite plugin use <code>splitAreas</code> to check the silhouette with resvg. For a Canvas check, import <code>splitAreasCanvas</code> from <code>simple-icons-standard</code> and pass the same arguments. Both functions use the same area order. Antialiasing differences can affect whether a path near the error threshold triggers <code>Review</code>.</p>
 <p>The default <code>auto</code> follows regular rings clockwise and uses <code>reading</code> for other layouts. Reading order goes from left to right within each row, starting at the top. Both <code>clockwise</code> and <code>counterclockwise</code> start near twelve o’clock and visit the center last.</p>
 <p>See <a href="https://litomore.github.io/singlepath/#how-sorting-works">How sorting works</a> for an interactive walkthrough of the flower and grid examples.</p>
 <p>The playground keeps each region’s color when you change the order. If your code assigns colors by index, check those assignments after reordering. Keep the <a href="/specification/#optional-areas">area export</a> separate from the standard SVG.</p>

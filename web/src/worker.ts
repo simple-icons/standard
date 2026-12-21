@@ -1,4 +1,4 @@
-import {reference, type AreaOrder} from 'singlepath/browser';
+import {reference, type AreaOrder} from 'singlepath';
 import {
 	convert,
 	inspect,

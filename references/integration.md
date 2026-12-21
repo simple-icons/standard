@@ -49,9 +49,22 @@ JS
 
 Render each string as its own path on the original 24 × 24 canvas. Preserve all subpaths in that string so holes stay transparent. Check the combined silhouette in one color before applying fills. One connected area can yield just one entry. Keep the original SVG if separate source layers are needed later.
 
+### Canvas
+
+Use `splitAreas` to match the resvg checks in the playground and Vite plugin. To check the silhouette with Canvas, import `splitAreasCanvas` directly from `simple-icons-standard`. No extra installation is needed.
+
+```js
+import {splitAreasCanvas} from 'simple-icons-standard';
+
+const path = 'M14 0H24V24H14ZM0 0H10V24H0Z';
+const areas = splitAreasCanvas(path, 24, {order: 'reading'});
+```
+
+Both functions take the same arguments and use the same geometry and ordering. Differences in antialiasing can cause one renderer to trigger `Review` near the 0.5% error threshold while the other passes.
+
 ### Area order
 
-`splitAreas(path)` returns an array of path strings in automatic order. The canvas size defaults to 24. To choose a different order, pass the canvas size followed by an options object.
+Both `splitAreas(path)` and `splitAreasCanvas(path)` return an array of path strings in automatic order. The canvas size defaults to 24. To choose a different order, pass the canvas size followed by an options object.
 
 ```js
 const areas = splitAreas(path, 24, {order: 'counterclockwise'});
