@@ -97,10 +97,9 @@ export function App({content, mount}: {content: Content; mount?: Mount}) {
 					? <span><LockKeyhole/>Converted locally in your browser</span>
 					: <a href='https://github.com/simple-icons/standard/blob/main/LICENSE'>MIT License</a>}
 				<p>
-					Built by <a href='https://github.com/LitoMore' rel='noreferrer' target='_blank'>LitoMore</a>,
-					a member of the <a href='https://simpleicons.org' rel='noreferrer' target='_blank'>Simple Icons</a> team
+					Built by the <a href='https://simpleicons.org' rel='noreferrer' target='_blank'>Simple Icons</a> team
+					and powered by <a href='https://github.com/LitoMore/singlepath' rel='noreferrer' target='_blank'>Singlepath <ArrowUpRight/></a>
 				</p>
-				<span>Powered by <a href='https://github.com/LitoMore/singlepath' rel='noreferrer' target='_blank'>Singlepath <ArrowUpRight/></a></span>
 			</footer>
 		</>
 	);

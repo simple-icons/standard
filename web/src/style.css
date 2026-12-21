@@ -112,7 +112,6 @@ nav,
 #tabs,
 footer,
 footer span,
-footer span a,
 #parts {
 	display: flex;
 	align-items: center;
@@ -571,10 +570,10 @@ footer {
 footer span {
 	gap: 5px;
 }
-footer span a {
-	gap: 1px;
-}
 footer a {
+	display: inline-flex;
+	align-items: center;
+	gap: 1px;
 	color: var(--ink);
 	font-weight: 550;
 	white-space: nowrap;
