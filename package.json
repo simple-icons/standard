@@ -1,6 +1,6 @@
 {
 	"name": "simple-icons-standard",
-	"version": "0.0.2",
+	"version": "0.0.3",
 	"description": "Convert static SVG icons to the Simple Icons single-path format and check the result.",
 	"license": "MIT",
 	"repository": "github:simple-icons/standard",
