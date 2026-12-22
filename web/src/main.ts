@@ -1,6 +1,7 @@
 import {
 	ArrowRight,
 	ArrowUpRight,
+	Blend,
 	Check,
 	ChevronDown,
 	CircleMinus,
@@ -12,6 +13,7 @@ import {
 	Layers,
 	Maximize2,
 	Pencil,
+	Scan,
 	Search,
 	Upload,
 	WandSparkles,
@@ -23,6 +25,8 @@ import type {AreaOrder} from 'singlepath';
 import type {Options} from '../../src/index.ts';
 import {copyText, toast} from './copy.ts';
 import {areaEditor} from './areas.ts';
+import {paintButton} from './paint.ts';
+import {regionEditor, type Custom} from './regions.ts';
 import {examples} from './examples.ts';
 import type {Payload, Reply, Request} from './worker.ts';
 
@@ -46,6 +50,9 @@ export function mountPlayground(root: HTMLElement) {
 	const copy = element<HTMLButtonElement>('#copy');
 	const download = element<HTMLButtonElement>('#download');
 	const file = element<HTMLInputElement>('#file');
+	const editRegions = element<HTMLButtonElement>('#edit-regions');
+	let custom: Custom | undefined;
+	let hasMixed = false;
 	let options: Options = {};
 	let xml = '';
 	let iconifyPreview: string | undefined;
@@ -69,6 +76,7 @@ export function mountPlayground(root: HTMLElement) {
 		icons: {
 			ArrowRight,
 			ArrowUpRight,
+			Blend,
 			Check,
 			ChevronDown,
 			CircleMinus,
@@ -80,6 +88,7 @@ export function mountPlayground(root: HTMLElement) {
 			Layers,
 			Maximize2,
 			Pencil,
+			Scan,
 			Search,
 			Upload,
 			WandSparkles,
@@ -172,39 +181,8 @@ export function mountPlayground(root: HTMLElement) {
 		run();
 	}
 
-	function paintButton(key: string, data: NonNullable<Reply['meta']>) {
-		const layer = data.translucent[key];
-		const base = layer?.paint ?? key;
-		const gradient = data.gradients[base];
-		const paintName = gradient
-			? (gradient.name === 'radialGradient' ? 'Radial' : 'Linear') + ' gradient · ' + base
-			: base;
-		const label = layer ? paintName + ' · ' + Number((100 * layer.opacity).toPrecision(5)) + '%' : paintName;
-		const button = document.createElement('button');
-		button.dataset.paint = key;
-		button.title = label;
-		button.setAttribute('aria-label', 'Cut out ' + label);
-		const chip = document.createElement('span');
-		// Use only normalized solid colors or resolved stops, never an SVG paint URL.
-		if (gradient) {
-			const stops = gradient.stops.map(({color, offset}) => color + ' ' + (offset * 100) + '%');
-			chip.style.background =
-				stops.length === 1
-					? gradient.stops[0].color
-					: (gradient.name === 'radialGradient' ? 'radial-gradient(' : 'linear-gradient(90deg, ')
-						+ stops.join(', ')
-						+ ')';
-		} else {
-			chip.style.backgroundColor = base;
-		}
-
-		if (layer) {
-			chip.style.opacity = String(layer.opacity);
-		}
-
-		const check = createElement(Check);
-		check.setAttribute('aria-hidden', 'true');
-		button.append(chip, check);
+	function cutoutButton(key: string, data: NonNullable<Reply['meta']>) {
+		const button = paintButton(key, data);
 		button.addEventListener('click', () => {
 			const selected = selectedPaints();
 			if (data.colors.length === 2) {
@@ -233,15 +211,47 @@ export function mountPlayground(root: HTMLElement) {
 		}
 	});
 
+	const regions = regionEditor(root, send, (saved, width) => {
+		custom = saved;
+		options = saved
+			? {title: options.title, plan: saved.plan}
+			: {title: options.title, strategy: 'auto', ...(width !== 0.5 && {gap: width})};
+		run();
+	});
+	editRegions.addEventListener('click', () => {
+		if (meta) {
+			regions.open({edit: xml, title: options.title ?? name, gap: custom?.gap ?? options.gap ?? 0.5}, meta, custom);
+		}
+	});
+
 	function settings() {
 		const isMulti = (meta?.colors.length ?? 0) > 1;
+		const mode = options.plan ? 'custom' : options.strategy;
+		element('[data-mode="mixed"]').hidden = !hasMixed;
+		element('[data-mode="custom"]').hidden = !custom;
+		editRegions.hidden = !isMulti;
+		editRegions.disabled = !icon || isSplitting;
 		for (const button of buttons('[data-mode]')) {
-			button.setAttribute('aria-pressed', String(button.dataset.mode === (isMulti ? options.strategy : 'union')));
+			button.setAttribute('aria-pressed', String(button.dataset.mode === (isMulti ? mode : 'union')));
 			button.disabled = !isMulti;
 		}
 
 		element('#cut').hidden = options.strategy !== 'cutout' || !isMulti;
-		element('#size').hidden = options.strategy !== 'gap' || !isMulti;
+		element('#size').hidden = (mode !== 'gap' && mode !== 'mixed') || !isMulti;
+		placement.hidden = mode !== 'gap';
+		const summary = element('#region-summary');
+		const decisions = icon?.report.regions;
+		summary.hidden = !decisions;
+		if (decisions) {
+			const counts = new Map<string, number>();
+			for (const region of decisions) {
+				const label = region.strategy === 'gap' ? region.gapMode + ' gap' : region.strategy;
+				counts.set(label, (counts.get(label) ?? 0) + 1);
+			}
+
+			summary.textContent = Array.from(counts, ([label, count]) => count + ' ' + label).join(' · ');
+		}
+
 		const auto = icon?.report.auto;
 		element('#recommendation').hidden = !isMulti || !auto;
 		if (isMulti && auto) {
@@ -250,12 +260,12 @@ export function mountPlayground(root: HTMLElement) {
 			element('#recommendation span').textContent = auto.reason;
 		}
 
-		element('#settings').hidden = !isMulti || (!auto && options.strategy !== 'cutout' && options.strategy !== 'gap');
+		element('#settings').hidden = !isMulti || (!auto && !decisions && mode !== 'cutout' && mode !== 'gap' && mode !== 'mixed');
 		if (meta && element('#cut').hidden === false) {
 			// Keep the same buttons on each conversion to preserve keyboard focus.
 			const data = meta;
 			if (!paint.childElementCount) {
-				paint.replaceChildren(...data.colors.map(key => paintButton(key, data)));
+				paint.replaceChildren(...data.colors.map(key => cutoutButton(key, data)));
 			}
 
 			const selected = selectedPaints();
@@ -268,7 +278,7 @@ export function mountPlayground(root: HTMLElement) {
 		}
 
 		gap.value = String(options.gap ?? 0.5);
-		element('output').textContent = gap.value;
+		element('#size output').textContent = gap.value;
 		placement.value = options.gapMode ?? 'layered';
 	}
 
@@ -278,6 +288,7 @@ export function mountPlayground(root: HTMLElement) {
 		}
 
 		isSplitting = true;
+		editRegions.disabled = true;
 		copy.disabled = true;
 		download.disabled = true;
 		send({path: icon.path, order: order.value as AreaOrder});
@@ -291,7 +302,13 @@ export function mountPlayground(root: HTMLElement) {
 		}
 
 		clearTimeout(timer);
+		if ('edit' in pending) {
+			regions.receive(reply);
+			return;
+		}
+
 		if (icon) {
+			editRegions.disabled = false;
 			isSplitting = false;
 			const {areas} = reply;
 			areaControls.setPaths(areas);
@@ -307,6 +324,10 @@ export function mountPlayground(root: HTMLElement) {
 
 		meta = reply.meta;
 		icon = reply.icon;
+		if (icon?.report.auto) {
+			hasMixed = Object.hasOwn(icon.report.auto.scores, 'mixed');
+		}
+
 		if (icon && options.strategy === 'cutout') {
 			options.color = icon.report.color;
 		}
@@ -384,6 +405,12 @@ export function mountPlayground(root: HTMLElement) {
 		sequence++;
 		iconifyPreview = undefined;
 		element('#credit').hidden = true;
+		const isSameSource = text === xml;
+		if (!isSameSource) {
+			hasMixed = false;
+			custom = undefined;
+		}
+
 		xml = text;
 		name = filename.replace(/\.svg$/iu, '') || 'Icon';
 		element('#filename').textContent = name + '.svg';
@@ -392,7 +419,7 @@ export function mountPlayground(root: HTMLElement) {
 		element('#count').textContent = '';
 		tab = 'svg';
 		order.value = 'auto';
-		options = {strategy: 'auto', ...initial};
+		options = initial.plan ? initial : {strategy: 'auto', ...initial};
 		savedCutout = undefined;
 		paint.replaceChildren();
 		for (const [i, button] of buttons('#samples button').entries()) {
@@ -470,13 +497,19 @@ export function mountPlayground(root: HTMLElement) {
 	}
 
 	function changeStrategy(button: HTMLButtonElement) {
-		const strategy = button.dataset.mode as NonNullable<Options['strategy']>;
-		if (strategy === options.strategy) {
+		const strategy = button.dataset.mode as NonNullable<Options['strategy']> | 'custom';
+		if (strategy === (options.plan ? 'custom' : options.strategy)) {
 			return;
 		}
 
 		if (options.strategy === 'cutout') {
 			savedCutout = options.color;
+		}
+
+		if (strategy === 'custom') {
+			options = {title: options.title, plan: custom!.plan};
+			run();
+			return;
 		}
 
 		options = {title: options.title, strategy};
@@ -485,8 +518,11 @@ export function mountPlayground(root: HTMLElement) {
 			options.color = savedCutout ?? icon?.report.color ?? colors.find(key => translucent[key]);
 		}
 
-		if (strategy === 'gap') {
+		if (strategy === 'gap' || strategy === 'mixed') {
 			options.gap = icon?.report.gap ?? 0.5;
+		}
+
+		if (strategy === 'gap') {
 			options.gapMode = icon?.report.gapMode ?? 'layered';
 		}
 
@@ -500,7 +536,7 @@ export function mountPlayground(root: HTMLElement) {
 	}
 
 	gap.addEventListener('input', () => {
-		element('output').textContent = gap.value;
+		element('#size output').textContent = gap.value;
 	});
 	gap.addEventListener('change', () => {
 		options.gap = Number(gap.value);
@@ -531,19 +567,36 @@ export function mountPlayground(root: HTMLElement) {
 		void copyText(code, 'Code');
 	});
 
+	function saveFile(filename: string, content: string, type = 'image/svg+xml') {
+		const link = document.createElement('a');
+		link.download = filename;
+		link.href = URL.createObjectURL(new Blob([content], {type}));
+		link.click();
+		setTimeout(() => {
+			URL.revokeObjectURL(link.href);
+		}, 1500);
+	}
+
+	element('#save-source').addEventListener('click', () => {
+		saveFile('icon.svg', xml);
+	});
+	element('#save-plan').addEventListener('click', () => {
+		if (!options.plan) {
+			return;
+		}
+
+		const plan = {...options.plan, title: options.title ?? options.plan.title};
+		saveFile('plan.json', JSON.stringify(plan, null, 2) + '\n', 'application/json');
+	});
+
 	download.addEventListener('click', () => {
 		if (!icon) {
 			return;
 		}
 
 		const coloredSvg = coloredPreview();
-		const link = document.createElement('a');
-		link.download = name.replaceAll(/[^\p{Letter}\p{Number}\-._]/gu, '-') + (coloredSvg ? '-colored.svg' : '-standard.svg');
-		link.href = URL.createObjectURL(new Blob([coloredSvg ?? icon.svg], {type: 'image/svg+xml'}));
-		link.click();
-		setTimeout(() => {
-			URL.revokeObjectURL(link.href);
-		}, 1500);
+		const filename = name.replaceAll(/[^\p{Letter}\p{Number}\-._]/gu, '-') + (coloredSvg ? '-colored.svg' : '-standard.svg');
+		saveFile(filename, coloredSvg ?? icon.svg);
 	});
 
 	function edit(isEditing: boolean) {
@@ -634,10 +687,12 @@ export function mountPlayground(root: HTMLElement) {
 	}, {signal: events.signal});
 
 	function snippets() {
-		const config = JSON.stringify(options, null, 2);
+		const config = options.plan ? '{plan}' : JSON.stringify(options, null, 2);
+		const planImport = options.plan ? 'import plan from \'./plan.json\' with {type: \'json\'};\n' : '';
+		element('#plan-files').hidden = !options.plan;
 		const isAreas = tab === 'areas';
 		element('#api').textContent = `import {readFile} from 'node:fs/promises';
-import {convert${isAreas ? ', splitAreas' : ''}} from 'simple-icons-standard';
+${planImport}import {convert${isAreas ? ', splitAreas' : ''}} from 'simple-icons-standard';
 
 const source = await readFile('icon.svg', 'utf8');
 const {svg, path} = convert(source, ${config});`;
@@ -649,13 +704,17 @@ const {svg, path} = convert(source, ${config});`;
 		const flags = Object.entries(options)
 			.filter(([, value]) => value !== undefined)
 			.flatMap(([key, value]) => {
+				if (typeof value === 'object' && !Array.isArray(value)) {
+					return ['--plan plan.json'];
+				}
+
 				const flag = '--' + (key === 'gapMode' ? 'gap-mode' : key);
 				return (Array.isArray(value) ? value : [value]).map(item => flag + ' ' + quote(String(item)));
 			});
 		element('#cli').textContent = ['npx simple-icons-standard convert icon.svg', ...flags, '-o standard.svg'].join(
 			' ',
 		);
-		element('#vite').textContent = `import simpleIcons from 'simple-icons-standard/vite';
+		element('#vite').textContent = `${planImport}import simpleIcons from 'simple-icons-standard/vite';
 
 export default {
   plugins: [simpleIcons(${config.replaceAll('\n', '\n  ')})],
@@ -721,6 +780,7 @@ import svg from './icon.svg?singlepath';`;
 	return () => {
 		sequence++;
 		events.abort();
+		regions.cancel();
 		clearTimeout(timer);
 		worker?.terminate();
 	};

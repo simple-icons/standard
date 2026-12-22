@@ -6,11 +6,13 @@
 
 A toolbar might use a Lucide camera, a Tabler pencil and a custom logo. Each SVG can have different strokes, fills and viewBox dimensions. Convert them once, then render all three with the same component. Set `fill="currentColor"` on the component and each icon follows the text color.
 
-The converter uses [Singlepath](https://github.com/LitoMore/singlepath) to turn strokes into filled outlines. For multicolor icons, Auto compares Union, Cutout and Gap and selects a result. You can [override the choice](references/strategies.md) to preserve specific details. The validator can check a whole icon set in CI without rewriting any files.
+The converter uses [Singlepath](https://github.com/LitoMore/singlepath) to turn strokes into filled outlines. For multicolor icons, Auto compares Union, Cutout, Gap and, when available, Mixed. Mixed can open a hole in one region and separate layers in another. You can [override the choice](references/strategies.md) to preserve specific details. The validator can check a whole icon set in CI without rewriting any files.
 
 ## Try the playground
 
 [Open the playground](https://standard.simpleicons.org/playground/) or [run it locally](CONTRIBUTING.md#playground) to try **Bloom**, the example on the cover. Choose **Areas** and hover over a number to highlight its petal. Change **Order** to see how the petals are numbered, or choose **Color areas** to [recolor individual petals](references/integration.md#recoloring) in a separate export.
+
+Try [Launch](https://standard.simpleicons.org/playground/?example=launch). Choose **Edit regions**, select the flames and set **Gap width** to 0.8. The window stays transparent. Choose **Done** to compare **Custom** with the automatic result or download the edited SVG.
 
 Drop in your own SVG or [pick an icon from Iconify](references/examples.md#playground). Your files stay in the browser.
 
@@ -45,6 +47,8 @@ npx simple-icons-standard convert camera.svg --title Camera -o camera-icon.svg
 npx simple-icons-standard validate camera-icon.svg
 ```
 
+To change a specific region, run `npx simple-icons-standard analyze camera.svg -o plan.json`. [Edit the plan](references/strategies.md#edit-a-conversion-plan) and apply it with `convert camera.svg --plan plan.json -o edited.svg`.
+
 ### Node.js API
 
 Get the complete SVG and its path data in a [Node.js script](references/integration.md#nodejs).
@@ -57,7 +61,7 @@ const source = await readFile('camera.svg', 'utf8');
 const {svg, path} = convert(source, {title: 'Camera'});
 ```
 
-For a separate path per region, import `splitAreas` from the same package. Call `splitAreas(path)` for the default order or `splitAreas(path, 24, {order: 'reading'})` to [choose an order](references/integration.md#area-order). The package also exports [`splitAreasCanvas`](references/integration.md#canvas) for checking the silhouette with Canvas.
+Use [`analyze(source, {title})`](references/integration.md#conversion-plans) to edit source regions before conversion. For a separate path per output area, import `splitAreas` from the same package. Call `splitAreas(path)` for the default order or `splitAreas(path, 24, {order: 'reading'})` to [choose an order](references/integration.md#area-order). The package also exports [`splitAreasCanvas`](references/integration.md#canvas) for checking the silhouette with Canvas.
 
 ### Vite plugin
 

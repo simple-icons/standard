@@ -14,6 +14,7 @@ import path from 'node:path';
 import {test} from 'node:test';
 import {build, createServer} from 'vite';
 import {
+	analyze,
 	convert,
 	Review,
 	splitAreas,
@@ -22,6 +23,7 @@ import {
 } from 'simple-icons-standard';
 import simpleIcons from 'simple-icons-standard/vite';
 
+const launch = readFileSync('fixtures/launch.svg', 'utf8');
 const square = '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20"/></svg>';
 const icon = '<svg viewBox="0 0 24 24"><title>Dots</title><circle cx="6" cy="12" r="4"/><circle cx="18" cy="12" r="4"/></svg>';
 const colors = '<svg viewBox="0 0 24 24"><rect width="24" height="24"/><circle cx="12" cy="12" r="5" fill="white"/></svg>';
@@ -55,6 +57,69 @@ test('Auto chooses a cutout by default, and splitting the ring keeps its hole', 
 	t.assert.strictEqual(parts.length, 1);
 	t.assert.strictEqual(parts[0].match(/M/gu).length, 2);
 	t.assert.strictEqual(splitAreas(convert(icon).path).length, 2);
+});
+
+test('Mixed preserves the window and separates the flames with an editable plan', t => {
+	const auto = convert(launch);
+	t.assert.strictEqual(auto.report.strategy, 'mixed');
+	t.assert.strictEqual(auto.report.auto.strategy, 'mixed');
+	t.assert.deepStrictEqual(auto.report.regions.map(region => region.strategy), ['cutout', 'gap']);
+	const plan = analyze(launch);
+	t.assert.strictEqual(convert(launch, {plan}).svg, auto.svg);
+	t.assert.deepStrictEqual(plan.regions[0].color, ['#59dfff']);
+	t.assert.strictEqual(plan.regions[1].gapMode, 'layered');
+	plan.regions[1].gap = 0.8;
+	const manual = convert(launch, {plan});
+	t.assert.strictEqual(manual.report.auto, undefined);
+	t.assert.strictEqual(manual.report.regions[1].gap, 0.8);
+	t.assert.strictEqual(manual.svg, convert(launch, {strategy: 'mixed', gap: 0.8}).svg);
+	t.assert.notStrictEqual(manual.svg, auto.svg);
+	t.assert.strictEqual(validate(manual.svg).title, 'Launch');
+	t.assert.throws(() => convert(launch + ' ', {plan}), Review);
+	t.assert.throws(() => convert(launch, {plan, strategy: 'auto'}), /plan cannot/u);
+	t.assert.throws(() => convert(colors, {title: 'Ring', strategy: 'mixed'}), Review);
+});
+
+test('CLI writes a plan once and replays local edits on the original file', t => {
+	const root = workspace(t);
+	const source = path.join(root, 'shuttle.svg');
+	writeFileSync(source, launch.replace('<title>Launch</title>', ''));
+	const file = path.join(root, 'plans', 'plan.json');
+	const output = path.join(root, 'out.svg');
+	const result = cli('analyze', source, '--gap', '0.8', '-o', file);
+	t.assert.strictEqual(result.status, 0, result.stderr);
+	const plan = JSON.parse(readFileSync(file, 'utf8'));
+	t.assert.deepStrictEqual(plan, JSON.parse(cli('analyze', source, '--gap', '0.8').stdout));
+	t.assert.strictEqual(plan.title, 'shuttle');
+	t.assert.strictEqual(plan.regions[1].gap, 0.8);
+	t.assert.strictEqual(cli('analyze', source, '-o', file).status, 1);
+	plan.title = 'Edited';
+	plan.regions[1].strategy = 'union';
+	writeFileSync(file, JSON.stringify(plan));
+	const run = cli('convert', source, '--plan', file, '-o', output);
+	t.assert.strictEqual(run.status, 0, run.stderr);
+	t.assert.strictEqual(JSON.parse(run.stdout).report.regions[1].strategy, 'union');
+	t.assert.strictEqual(validate(readFileSync(output, 'utf8')).title, 'Edited');
+	t.assert.strictEqual(validate(cli('convert', source, '--plan', file, '--title', 'Override').stdout).title, 'Override');
+	t.assert.strictEqual(cli('convert', source, '--plan', file, '--gap', '1').status, 1);
+	t.assert.strictEqual(cli('analyze', source, '--color', 'white').status, 1);
+	t.assert.strictEqual(cli('analyze', root).status, 1);
+	t.assert.strictEqual(cli('convert', root, '--plan', file, '-o', root).status, 1);
+	writeFileSync(source, launch);
+	t.assert.strictEqual(cli('convert', source, '--plan', file).status, 2);
+});
+
+test('Vite applies a plan to its matching source', async t => {
+	const root = workspace(t);
+	writeFileSync(path.join(root, 'launch.svg'), launch);
+	const plan = analyze(launch);
+	plan.regions[1].gap = 0.9;
+	const server = await createServer({
+		root, configFile: false, logLevel: 'silent', plugins: [simpleIcons({plan})], server: {middlewareMode: true, hmr: false},
+	});
+	t.after(() => server.close());
+	const result = await server.transformRequest('/launch.svg?singlepath&path');
+	t.assert.ok(result.code.includes(convert(launch, {plan}).path));
 });
 
 test('the Canvas splitter returns the same paths in the requested order', t => {

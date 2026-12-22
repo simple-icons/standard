@@ -1,6 +1,6 @@
 # Choosing a monochrome treatment
 
-Auto is the default in the CLI, Node.js API, Vite plugin and playground. It compares valid results for Union, Cutout and both Gap placements. With a single paint it uses Union. Review the choice at 24 px, especially when `report.auto.confidence` is low.
+Auto is the default in the CLI, Node.js API, Vite plugin and playground. It compares valid results for Union, Cutout, both Gap placements and Mixed when available. With a single paint it uses Union. Review the choice at 24 px, especially when `report.auto.confidence` is low.
 
 See [How strategy selection works](https://litomore.github.io/singlepath/#how-strategy-selection-works) to compare the scores. Use `--gap` to adjust the gap width considered by Auto. To choose paints or placement yourself, use `--strategy cutout` with `--color` or `--strategy gap` with `--gap-mode`.
 
@@ -26,8 +26,41 @@ Use the exact keys in `colors`. White is opaque. A faint layer can complete the 
 | Interior detail becomes transparent | `--strategy cutout --color '#ffffff'` | Does the surrounding rim stay intact? |
 | Preserve an overlapping foreground shape | `--strategy gap --gap 0.5 --gap-mode layered` | Does removing space from the lower shape break a thin edge? |
 | Separate adjacent peers | `--strategy gap --gap 0.5 --gap-mode centered` | Does sharing the gap remove a small part? |
+| Use different treatments across regions | `--strategy mixed --gap 0.5` | Are holes open and adjacent layers still distinct? |
 
-Repeat `--color` for multiple cutouts, for example `--color '#ffffff' --color 'url(#g)'` when both keys are present. Keep at least one visible paint. Selection applies to every occurrence of a key. If the same paint must be kept in one place and removed in another, get a source that distinguishes those regions. Gap width uses the output canvas units.
+Repeat `--color` for multiple cutouts, for example `--color '#ffffff' --color 'url(#g)'` when both keys are present. Keep at least one visible paint. Global Cutout removes every visible occurrence of a key. Use a plan to remove it in just one connected region. Within that region the key still affects every occurrence.
+
+## Mixed
+
+Mixed requires at least two disconnected multicolor regions that call for different treatments or gap placements. Single-paint islands stay solid. Auto skips unavailable candidates. An explicit `--strategy mixed` request exits 2 if the icon does not qualify.
+
+Try the [Launch source](../fixtures/launch.svg) with `--strategy mixed --gap 0.8`. The window should open and the flames should stay separate. Mixed chooses its own cutout paints and gap placements, so omit `--color` and `--gap-mode`. Read the choices in `report.regions` and the shared width in `report.gap`. The default gap is 0.5 units on the 24 × 24 canvas.
+
+## Edit a conversion plan
+
+Use a plan to set local treatments even when Auto recommends a single strategy. For one source file, generate a plan in a fresh directory.
+
+```sh
+work=$(mktemp -d)
+npx simple-icons-standard analyze "$input" -o "$work/plan.json"
+```
+
+Omit `-o` to print JSON. Use `--title` to set the name and `--gap` to set the width considered by Auto. Locate features by `box` in source coordinates and the exact paint keys in `paints`. Keep `source`, the top-level recommended `strategy` and each region's zero-based `id`, `box` and `paints` intact.
+
+| Region strategy | Editable settings |
+| --- | --- |
+| `union` | Keep all paints solid. |
+| `cutout` | Set `color` to an array of local paint keys. Remove at least one and retain at least one. |
+| `gap` | Set `gapMode` to `centered` or `layered` and `gap` to a number greater than 0 and less than 24. |
+
+For Launch, change the flames' `gap` to 0.8 and keep the window's `color` array unchanged. Apply the plan to the same SVG text. Even whitespace changes require a new plan.
+
+```sh
+npx simple-icons-standard convert "$input" --plan "$work/plan.json" -o "$work/edited.svg"
+npx simple-icons-standard validate "$work/edited.svg"
+```
+
+With `--plan`, omit `--strategy`, `--color`, `--gap` and `--gap-mode`. The plan title applies unless overridden with `--title`. Check the applied treatments in `report.regions`, including individual gap widths. Use Standard for both steps because the plan records the conversion profile. See the [Node.js example](integration.md#conversion-plans) for scripted edits.
 
 ## Compare a duotone icon
 

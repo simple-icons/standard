@@ -1,0 +1,149 @@
+#regions {
+	--inset: clamp(12px, 3vw, 24px);
+	width: min(94%, 800px);
+	font-size: 13px;
+}
+#regions .dialog-heading {
+	border: 0;
+}
+#regions .previews {
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	overflow: hidden;
+}
+#regions .stage {
+	height: clamp(200px, 34vh, 310px);
+}
+#regions .stage-foot {
+	justify-content: center;
+	bottom: 9px;
+	gap: 14px;
+}
+#regions .region-result[aria-busy='true'] img {
+	opacity: 0.4;
+}
+.night #regions .region-result img {
+	filter: brightness(0) invert(1);
+}
+#region-map > * {
+	cursor: pointer;
+	fill: transparent;
+	vector-effect: non-scaling-stroke;
+}
+#region-map .highlighted {
+	fill: #2676ff26;
+	stroke: #115bd8;
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+#region-status:not(:empty) {
+	padding-top: 14px;
+	color: var(--sub);
+	overflow-wrap: anywhere;
+}
+#region-tools {
+	display: grid;
+	grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+	gap: 24px;
+	margin: 20px 0;
+	min-height: 172px;
+}
+#region-list {
+	max-height: 180px;
+	overflow-y: auto;
+	padding: 4px;
+}
+#region-list button {
+	display: flex;
+	width: 100%;
+	border-radius: 7px;
+	padding: 10px;
+	font-weight: 590;
+}
+#region-list button span {
+	margin-left: auto;
+	color: var(--sub);
+	font-size: 12px;
+	font-weight: 450;
+}
+#region-list button.edited::after {
+	content: '';
+	background: #3483ff;
+	border-radius: 50%;
+	width: 7px;
+	height: 7px;
+}
+#region-list .highlighted {
+	background: var(--hover);
+}
+#region-list [aria-pressed='true'] {
+	box-shadow: inset 0 0 0 1px var(--ink);
+}
+.region-fields {
+	display: grid;
+	align-content: start;
+	gap: 12px;
+}
+.region-fields > p, #region-gap label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+}
+.region-fields .segments button {
+	flex: 1;
+	padding-inline: 4px;
+}
+#region-auto, #region-union {
+	color: var(--sub);
+	font-size: 12px;
+}
+#region-gap {
+	display: grid;
+	gap: 10px;
+}
+#region-gap input {
+	flex: 1;
+	min-width: 0;
+}
+#region-gap output {
+	min-width: 24px;
+	font-variant-numeric: tabular-nums;
+}
+#region-cut .paints {
+	margin-top: 6px;
+}
+#regions .actions {
+	justify-content: flex-end;
+	padding-top: 16px;
+	border-top: 1px solid var(--line);
+}
+#region-reset {
+	margin-right: auto;
+}
+#region-reset:hover:not(:disabled) {
+	text-decoration: underline;
+}
+@media (max-width: 640px) {
+	#region-tools {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+		margin-block: 12px;
+	}
+	#region-list {
+		max-height: 98px;
+	}
+	#regions .stage {
+		height: 185px;
+	}
+	#regions .art {
+		height: 54%;
+	}
+	#regions .stage-foot {
+		gap: 8px;
+	}
+	#regions .button {
+		padding-inline: 9px;
+		min-height: 36px;
+	}
+}

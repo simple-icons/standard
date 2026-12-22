@@ -60,6 +60,16 @@
 				<div class="stage-top">
 					<h2>Original</h2>
 					<button
+						id="edit-regions"
+						type="button"
+						aria-haspopup="dialog"
+						aria-label="Edit regions"
+						hidden
+						title="Edit regions"
+					>
+						<i data-tool-icon="scan"></i><span>Edit regions</span>
+					</button>
+					<button
 						type="button"
 						class="small"
 						aria-label="Enlarge original"
@@ -145,6 +155,12 @@
 					</button>
 					<button
 						type="button"
+						data-mode="custom"
+						hidden
+						title="Use your region edits"
+					>Custom</button>
+					<button
+						type="button"
 						data-mode="union"
 						title="Combine all visible shapes"
 					>
@@ -164,10 +180,19 @@
 					>
 						<i data-tool-icon="layers"></i>Gap
 					</button>
+					<button
+						type="button"
+						data-mode="mixed"
+						hidden
+						title="Choose a treatment for each region"
+					>
+						<i data-tool-icon="blend"></i>Mixed
+					</button>
 				</div>
 			</div>
 		</div>
 		<div id="settings" hidden>
+			<p id="region-summary" hidden></p>
 			<p
 				id="recommendation"
 				hidden
@@ -183,6 +208,7 @@
 				</div>
 				<div
 					id="paint"
+					class="paints"
 					aria-labelledby="cut-title"
 					role="group"
 				></div>
@@ -205,7 +231,7 @@
 				<input
 					id="gap"
 					type="range"
-					max="2"
+					max="3"
 					min="0.1"
 					step="0.1"
 					value="0.5"
@@ -288,6 +314,121 @@ tabindex="0"
 		<a href="/specification/">Read the specification <i data-tool-icon="arrow-up-right"></i></a>
 	</div>
 </main>
+<dialog id="regions" aria-labelledby="regions-title">
+	<h2 id="regions-title">Edit regions</h2>
+	<div class="previews">
+		<div class="stage original">
+			<div class="stage-top">
+				<h2>Original</h2>
+			</div>
+			<img
+				class="art"
+				alt="Original icon"
+				draggable="false"
+				height="210"
+				width="210"
+			>
+			<svg
+				id="region-map"
+				class="art"
+				aria-label="Source regions"
+				viewBox="0 0 24 24"
+			></svg>
+			<div class="stage-foot">Select a region</div>
+		</div>
+		<div class="stage region-result">
+			<div class="stage-top">
+				<h2>Result</h2>
+			</div>
+			<img
+				class="art"
+				alt="Region result"
+				height="210"
+				width="210"
+			>
+			<div class="stage-foot">
+				<img
+					alt="16 px"
+					height="16"
+					width="16"
+				>
+				<img
+					alt="24 px"
+					height="24"
+					width="24"
+				>
+				<img
+					alt="32 px"
+					height="32"
+					width="32"
+				>
+			</div>
+		</div>
+	</div>
+	<div id="region-status" role="status"></div>
+	<div id="region-tools" hidden>
+		<div
+			id="region-list"
+			aria-label="Regions"
+			role="group"
+		></div>
+		<div class="region-fields">
+			<p><strong id="region-title"></strong><span id="region-auto"></span></p>
+			<div
+				class="segments"
+				aria-label="Region strategy"
+				role="group"
+			>
+				<button type="button" data-treatment="auto">Auto</button>
+				<button type="button" data-treatment="union">Union</button>
+				<button type="button" data-treatment="cutout">Cutout</button>
+				<button type="button" data-treatment="gap">Gap</button>
+			</div>
+			<div id="region-union"></div>
+			<div id="region-cut">
+				Cutout paints
+				<div
+					class="paints"
+					aria-label="Region cutout paints"
+					role="group"
+				></div>
+			</div>
+			<div id="region-gap">
+				<label>
+					Gap placement
+					<select>
+						<option value="layered">Layered</option>
+						<option value="centered">Centered</option>
+					</select>
+				</label>
+				<label>
+					Gap width
+					<input
+						id="region-width"
+						type="range"
+						max="3"
+						min="0.1"
+						step="0.1"
+					>
+					<output for="region-width"></output>
+				</label>
+			</div>
+		</div>
+	</div>
+	<div class="actions">
+		<button id="region-reset" type="button">Reset all</button>
+		<button
+			type="button"
+			class="button"
+			data-close
+		>Cancel</button>
+		<button
+			id="region-done"
+			type="button"
+			class="button primary"
+		>Done</button>
+	</div>
+</dialog>
 <dialog id="picker" aria-labelledby="picker-title">
 	<h2 id="picker-title">Pick an icon from Iconify</h2>
 	<div class="catalog">
@@ -378,6 +519,21 @@ tabindex="0"
 	<p>
 		These examples use your current settings. See the <a href="/integration/">integration guide</a> for setup.
 	</p>
+	<div id="plan-files" hidden>
+		<p>Keep the source unchanged. Save both files beside your script to replay these region edits.</p>
+		<div class="actions">
+			<button
+				id="save-source"
+				type="button"
+				class="button"
+			>Save icon.svg</button>
+			<button
+				id="save-plan"
+				type="button"
+				class="button"
+			>Save plan.json</button>
+		</div>
+	</div>
 	<h3>Node.js</h3>
 	<pre id="api"></pre>
 	<h3>CLI</h3>
@@ -391,7 +547,7 @@ tabindex="0"
 	</p>
 	<h3>Icon credits</h3>
 	<p>
-		The Iconify logo comes from Simple Icons. The examples and interface use icons from Lucide, Tabler and Phosphor.
+		The Iconify logo comes from Simple Icons. The examples and interface use icons from Lucide, Tabler and Phosphor. Launch comes from Singlepath.
 	</p>
 	<details>
 		<summary>Licenses</summary>

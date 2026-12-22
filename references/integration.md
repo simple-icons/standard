@@ -37,6 +37,29 @@ if (report.auto?.confidence === 'low') {
 
 To override Auto, pass a strategy alongside the title. For example, use `{strategy: 'cutout', color: 'currentColor@0.2'}` to remove a faint fill or `{strategy: 'gap', gap: 0.5, gapMode: 'layered'}` to separate overlapping layers. Cutout accepts an array of paint keys. Catch the exported `Review` class to distinguish icons that need a decision from other failures.
 
+## Conversion plans
+
+Use `inspect(source)` for source parts and paints. Use `analyze(source, {title, gap})` for an editable plan of connected source regions. The options are optional when the SVG already has a title. This example changes only the gap on the [Launch](../fixtures/launch.svg) flames.
+
+```js
+import {readFile} from 'node:fs/promises';
+import {analyze, convert, validate} from 'simple-icons-standard';
+
+const source = await readFile('launch.svg', 'utf8');
+const plan = analyze(source);
+const flames = plan.regions.find(region => region.paints.includes('#ff502e'));
+if (flames?.strategy === 'gap') {
+  flames.gap = 0.8;
+}
+const {svg, report} = convert(source, {plan});
+validate(svg);
+console.log(report.regions);
+```
+
+The package exports the TypeScript types `Plan` and `PlanRegion`. Save plans as JSON and reuse the exact source. See [plan fields and CLI replay](strategies.md#edit-a-conversion-plan). To let Mixed choose all local treatments with a shared width, use `convert(source, {strategy: 'mixed', gap: 0.8})`.
+
+Source regions describe the artwork before conversion. Output areas describe the final path. A gap can split one source region into several output areas, so their indices can differ.
+
 ## Recoloring
 
 For a single display color, style the SVG where it is rendered. To recolor disconnected areas independently, derive an additional export from the validated path. This example takes an already validated file and writes a sibling JSON array of path strings.
@@ -108,7 +131,7 @@ import path from './camera.svg?singlepath&path';
 import parts from './camera.svg?singlepath&areas';
 ```
 
-The plugin accepts one set of conversion options for all opted-in imports. Preconvert exceptions individually when icons need conflicting treatments.
+The plugin accepts one set of conversion options for all opted-in imports. Use `simpleIcons({plan})` only when all of them use the source that produced the plan. Preconvert exceptions individually when icons need conflicting treatments.
 
 `?singlepath&areas` uses the default [area order](#area-order). To choose another order, call `splitAreas` in a Node.js script.
 

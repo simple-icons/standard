@@ -232,11 +232,13 @@ h1 {
 	color: #1b1c20;
 	--secondary: #686c75;
 }
-.standard {
+.standard,
+.region-result {
 	box-shadow: inset 1px 0 var(--line);
 	--highlight: #165ed8;
 }
-.night .standard {
+.night .standard,
+.night .region-result {
 	--highlight: #7cb7ff;
 	--base: #1b1c20;
 	--grid: #36373c;
@@ -371,6 +373,7 @@ h1 {
 .controls {
 	padding: 17px 22px;
 	justify-content: space-between;
+	flex-wrap: wrap;
 	gap: 16px;
 	border-top: 1px solid var(--line);
 }
@@ -434,9 +437,41 @@ h1 {
 	color: var(--accent);
 }
 #settings {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 16px;
 	padding: 12px 22px;
 	border-top: 1px solid var(--line);
 	font-size: 13px;
+}
+#edit-regions {
+	margin-left: auto;
+	font-size: 12px;
+	font-weight: 550;
+	gap: 6px;
+	min-height: 30px;
+	padding-inline: 9px;
+	border: 1px solid #dedfe3;
+	border-radius: 8px;
+	background: white;
+}
+#edit-regions:not([hidden]) + .small {
+	margin-left: 0;
+}
+#edit-regions:hover:not(:disabled) {
+	background: #f1f2f4;
+}
+@media (max-width: 540px) {
+	#edit-regions {
+		padding: 5px;
+	}
+	#edit-regions span {
+		display: none;
+	}
+}
+#region-summary {
+	color: var(--sub);
 }
 #recommendation {
 	display: flex;
@@ -769,6 +804,11 @@ summary {
 	padding: 12px 18px;
 	border-radius: 10px;
 }
+@media (max-width: 1260px) {
+	.controls:has([data-mode="mixed"]:not([hidden]), [data-mode="custom"]:not([hidden])) .segments svg {
+		display: none;
+	}
+}
 @media (max-width: 1040px) {
 	.strategy > span,
 	.examples > span {
@@ -793,6 +833,20 @@ summary {
 	}
 	.button {
 		padding: 0 12px;
+	}
+}
+@media (max-width: 920px) {
+	.controls {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.examples,
+	.strategy {
+		justify-content: space-between;
+	}
+	.strategy > span,
+	.examples > span {
+		display: block;
 	}
 }
 @media (max-width: 850px) {
@@ -830,13 +884,7 @@ summary {
 	}
 	.controls {
 		padding: 14px;
-		flex-wrap: wrap;
 		gap: 14px;
-	}
-	.examples,
-	.strategy {
-		flex: 1;
-		justify-content: space-between;
 	}
 	#samples,
 	.segments {
@@ -846,10 +894,6 @@ summary {
 	.segments button {
 		flex: 1;
 		padding: 0 6px;
-	}
-	.strategy > span,
-	.examples > span {
-		display: block;
 	}
 	.stage {
 		height: 255px;
@@ -913,15 +957,12 @@ summary {
 	.stage {
 		height: clamp(194px, 53vw, 252px);
 	}
-	.controls {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-	}
 	#samples,
 	.segments {
 		max-width: 345px;
 	}
 	#samples button {
+		min-width: 0;
 		width: 35px;
 		height: auto;
 		aspect-ratio: 1;
@@ -992,11 +1033,21 @@ summary {
 		display: none;
 	}
 }
-@media (max-width: 440px) {
+@media (max-width: 480px) {
 	.strategy > span,
 	.examples > span {
 		display: none;
 	}
+	#strategy .segments,
+	#samples {
+		max-width: none;
+	}
+	#strategy .segments button {
+		padding-inline: 2px;
+		font-size: clamp(11px, 3.15vw, 13px);
+	}
+}
+@media (max-width: 440px) {
 	.stage-top .small {
 		width: 25px;
 	}
@@ -1160,11 +1211,13 @@ summary {
 }
 #cut,
 .cut-actions,
-#paint {
+.paints {
 	display: flex;
 	align-items: center;
 }
 #cut {
+	flex: 1;
+	min-width: 0;
 	gap: 24px;
 }
 .cut-label {
@@ -1177,7 +1230,7 @@ summary {
 	font-weight: 450;
 	color: var(--sub);
 }
-#paint {
+.paints {
 	padding: 6px;
 	gap: 13px;
 	flex-wrap: wrap;
@@ -1185,7 +1238,7 @@ summary {
 	max-height: 172px;
 	overflow-y: auto;
 }
-#paint button {
+.paints button {
 	position: relative;
 	flex: none;
 	width: 29px;
@@ -1195,22 +1248,22 @@ summary {
 	color: black;
 	box-shadow: 0 0 0 1px #9296a366;
 }
-#paint button span {
+.paints button span {
 	position: absolute;
 	inset: 0;
 	border-radius: inherit;
 }
-#paint button:hover {
+.paints button:hover {
 	box-shadow:
 		0 0 0 2px var(--panel),
 		0 0 0 3px var(--sub);
 }
-#paint button[aria-pressed='true'] {
+.paints button[aria-pressed='true'] {
 	box-shadow:
 		0 0 0 2px var(--panel),
 		0 0 0 4px var(--accent);
 }
-#paint button svg {
+.paints button svg {
 	display: none;
 	position: absolute;
 	bottom: -5px;
@@ -1223,7 +1276,7 @@ summary {
 	border-radius: 50%;
 	stroke-width: 3.5;
 }
-#paint button[aria-pressed='true'] svg {
+.paints button[aria-pressed='true'] svg {
 	display: block;
 }
 .cut-actions {
@@ -1248,10 +1301,11 @@ summary {
 		font-size: 12px;
 	}
 	#cut {
+		flex-basis: 100%;
 		flex-wrap: wrap;
 		gap: 10px;
 	}
-	#paint {
+	.paints {
 		order: 1;
 		width: 100%;
 	}

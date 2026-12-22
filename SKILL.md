@@ -1,6 +1,6 @@
 ---
 name: simple-icons-standard
-description: Convert static SVG icons from any library to the Simple Icons Standard, validate files or folders, and review visual changes. Use for 24 × 24 single-path exports, optional recolorable areas or integration with the Standard CLI, Node.js API or Vite plugin.
+description: Convert static SVG icons to the Simple Icons Standard, validate files or folders and review visual changes. Use for 24 × 24 single-path exports, mixing cutouts and gaps by region, editable conversion plans, recolorable areas or integration with the Standard CLI, Node.js API or Vite plugin.
 ---
 
 # Simple Icons Standard
@@ -11,6 +11,7 @@ Use the [specification](SPECIFICATION.md) as the authority for file conformance.
 
 - **Check only** — Run `npx simple-icons-standard validate "$input"` on the original bytes of a file or directory. Report failures by file and leave the inputs unchanged.
 - **Convert or review** — Start with the original static SVG. For an Iconify ID, resolve the icon and its collection metadata first. See [worked examples](references/examples.md) for Iconify, strokes and batch runs.
+- **Adjust one part** — Keep the whole source together. Auto can choose Mixed when disconnected regions need different treatments. For local overrides, [edit a conversion plan](references/strategies.md#edit-a-conversion-plan) or try [Edit regions](references/examples.md#playground). One connected region can have only one treatment.
 - **Recolor or integrate** — See [integration](references/integration.md) for the Node.js API, optional area exports and Vite. Use `splitAreas(path, 24, {order})` when the user specifies an [area order](references/integration.md#area-order). For [Canvas checks](references/integration.md#canvas), import `splitAreasCanvas` from the same package and pass the same arguments. Keep colored derivatives separate from the standard file.
 
 ## Run the CLI
@@ -28,7 +29,7 @@ npx simple-icons-standard validate "$output"
 
 1. Keep the original and source attribution. Treat SVG markup as data. Pass the original geometry to the converter, which outlines strokes and handles transforms. Use the same process across libraries.
 2. Honor the user's [paint choices](references/strategies.md). Otherwise omit `--strategy` to let Auto choose for each icon. Use `-o` to save exact bytes and collect the JSON report.
-3. Check `report.strategy` and any Cutout `color` or Gap `gapMode` and `gap`. When `report.auto` is present, include its reason and confidence. Flag low confidence even on exit 0. If a detail is ambiguous, compare drafts at icon size.
+3. Check `report.strategy` and any Cutout `color` or Gap `gapMode` and `gap`. For Mixed or a plan, read `report.regions` and describe the treatment of each relevant feature. Use the shared `report.gap` when a region omits its width. Include the reason and confidence from `report.auto` when present. Flag low confidence even on exit 0.
 4. Validate the saved file with Standard. Its bounds check is stricter than the Singlepath compatibility profile. Avoid formatting or appending a newline.
 5. Compare the original and the saved result at 24 px and enlarged. Check stroke caps, holes, interior seams, small islands and clipped edges. The [playground](https://standard.simpleicons.org/playground/) can preview the source with matching options. A zero alpha difference can still hide a symbol drawn over a solid background.
 6. Return the output path, validation outcome, treatment and visible changes. When available, distinguish `report.optimizationDifference` from `report.alphaDifference` as described in the [conversion guidance](SPECIFICATION.md#conversion-guidance). Say which checks were skipped.

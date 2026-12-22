@@ -14,18 +14,30 @@ import {
 	resolve,
 } from 'node:path';
 import {parseArgs} from 'node:util';
-import {convertFile} from './file.js';
-import {Review, validate, type Options} from './index.js';
+import {convertFile, readIcon} from './file.js';
+import {
+	analyze,
+	Review,
+	validate,
+	type Options,
+	type Plan,
+} from './index.js';
 
 const usage = `simple-icons-standard convert INPUT.svg [-o OUTPUT.svg] [--title TEXT]
+simple-icons-standard analyze INPUT.svg [--title TEXT] [--gap WIDTH] [-o PLAN.json]
+simple-icons-standard convert INPUT.svg --plan PLAN.json [--title TEXT] [-o OUTPUT.svg]
 simple-icons-standard convert INPUT_DIR -o OUTPUT_DIR
 simple-icons-standard validate FILE_OR_DIR
 
 Conversion options
-  --strategy auto|union|cutout|gap  (default: auto)
+  --strategy auto|union|cutout|gap|mixed  (default: auto)
   --color PAINT   Repeat with --strategy cutout to remove multiple paints
-  --gap WIDTH     Gap in 24-unit output coordinates for auto or gap
+  --gap WIDTH     Gap in 24-unit output coordinates for auto, gap or mixed
   --gap-mode centered|layered  (with --strategy gap)
+
+Mixed chooses paints and gap placements per connected region.
+Analyze writes an editable JSON plan. Apply it to the same source with --plan.
+Omit strategy, color and gap options when using a plan.
 
 Exit codes  0 passed, 1 failed, 2 needs review`;
 
@@ -43,6 +55,7 @@ function main() {
 			help: {type: 'boolean', short: 'h'},
 			output: {type: 'string', short: 'o'},
 			title: {type: 'string'},
+			plan: {type: 'string'},
 			strategy: {type: 'string'},
 			color: {type: 'string', multiple: true},
 			gap: {type: 'string'},
@@ -55,13 +68,18 @@ function main() {
 	}
 
 	const [command, input] = positionals;
-	if (positionals.length !== 2 || !['convert', 'validate'].includes(command)
+	if (positionals.length !== 2 || !['convert', 'analyze', 'validate'].includes(command)
+		|| (command === 'analyze' && Object.keys(values).some(key => !['title', 'gap', 'output'].includes(key)))
 		|| (command === 'validate' && Object.keys(values).length > 0)) {
 		throw new Error(usage);
 	}
 
 	const root = resolve(input);
 	const isDirectory = statSync(root).isDirectory();
+	if (isDirectory && (command === 'analyze' || values.plan !== undefined)) {
+		throw new Error('Analyze and --plan require a single SVG file.');
+	}
+
 	if (isDirectory && command === 'convert' && (!values.output || values.title !== undefined)) {
 		throw new Error('For a directory, supply -o OUTPUT_DIR and omit --title.');
 	}
@@ -74,6 +92,7 @@ function main() {
 	const options: Options = {
 		title: values.title,
 		color: values.color,
+		...(values.plan !== undefined && {plan: JSON.parse(readFileSync(values.plan, 'utf8')) as Plan}),
 		...(values.strategy !== undefined && {strategy: values.strategy as NonNullable<Options['strategy']>}),
 		...(values.gap !== undefined && {gap: Number(values.gap)}),
 		...(values['gap-mode'] !== undefined && {gapMode: values['gap-mode'] as NonNullable<Options['gapMode']>}),
@@ -85,6 +104,20 @@ function main() {
 			if (command === 'validate') {
 				validate(readFileSync(file, 'utf8'));
 				console.log(JSON.stringify({file, status: 'valid'}));
+				continue;
+			}
+
+			if (command === 'analyze') {
+				const {xml, title} = readIcon(file, values.title);
+				const plan = analyze(xml, {title, ...(options.gap !== undefined && {gap: options.gap})});
+				const json = JSON.stringify(plan, null, 2) + '\n';
+				if (values.output === undefined) {
+					process.stdout.write(json);
+				} else {
+					mkdirSync(dirname(values.output), {recursive: true});
+					writeFileSync(values.output, json, {flag: 'wx'});
+				}
+
 				continue;
 			}
 

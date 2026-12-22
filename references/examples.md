@@ -4,8 +4,10 @@ Use Node.js 22.18 or later and run the [CLI](../SKILL.md#run-the-cli) with `npx`
 
 ## Playground
 
-[Open the playground](https://standard.simpleicons.org/playground/) and drop in a file or paste SVG markup. Conversion runs in the browser. For multicolor imports, **Auto** shows its choice, confidence and reason. Select **Union**, **Cutout** or **Gap** to override it. Choosing **Pick from Iconify** contacts Iconify and may also load a collection from jsDelivr. Search by keyword, browse a collection or enter an ID such as `tabler:fish`. Check the source and license linked in the picker before reusing an icon.
+[Open the playground](https://standard.simpleicons.org/playground/) and drop in a file or paste SVG markup. Conversion runs in the browser. For multicolor imports, **Auto** shows its choice, confidence and reason. Select **Union**, **Cutout**, **Gap** or **Mixed** when available to override it. Choosing **Pick from Iconify** contacts Iconify and may also load a collection from jsDelivr. Search by keyword, browse a collection or enter an ID such as `tabler:fish`. Check the source and license linked in the picker before reusing an icon.
 
+- Open [Launch](https://standard.simpleicons.org/playground/?example=launch). **Mixed** cuts out the window and separates the flames. Choose **Edit regions** and click the flames in the source or select them in the list. Change **Gap width** to 0.8 and compare the previews at 16, 24 and 32 px. **Auto** restores one recommendation, **Reset all** restores the entire draft and **Cancel** discards unsaved changes.
+- Choose **Done** to save a **Custom** result. Switch strategies and return to **Custom** to export the edited icon. Changing the source or reloading clears edits. To replay them later, open **Use these settings in code** while **Custom** is active and save both `icon.svg` and [`plan.json`](strategies.md#edit-a-conversion-plan).
 - Try `ph:airplane-duotone`. **Union** gives you a solid plane. **Cutout** lets you remove the 20% fill and keep the outline.
 - Try **Target**. Auto chooses Cutout to keep the central dot and outer ring. Select **Gap** and change the width to 0.3 to see the two circular gaps.
 - Try **Layers**. **Gap** keeps the three layers distinct. In **Cutout**, select the swatches to remove. **Suggest** selects paints to remove and **Invert** swaps the paints to keep and remove.

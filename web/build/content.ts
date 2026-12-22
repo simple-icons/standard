@@ -19,7 +19,7 @@ const escapeText = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<
 function overview(html: string) {
 	const drawings: string[] = [];
 	const choices: string[] = [];
-	const samples = showcase(read('../fixtures/layers.svg'));
+	const samples = showcase(read('../fixtures/layers.svg'), read('../fixtures/launch.svg'));
 	for (const [index, sample] of samples.entries()) {
 		const {name, xml, library, options, caption} = sample;
 		const {svg} = convert(xml, {title: name, ...options});

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {chromium} from 'playwright-core';
 import {preview} from 'vite';
-import {validate} from '../../src/index.ts';
+import {convert, Review, validate} from '../../src/index.ts';
 
 async function openSite(t, options, pathname = 'playground/') {
 	const server = await preview({preview: {host: '127.0.0.1', port: 0}});
@@ -119,6 +119,115 @@ test('local playground converts, splits and downloads separate exports', async t
 	await page.click('form .primary');
 	await page.getByText(/remove <script>/u).waitFor();
 	t.assert.ok(await page.locator('#download').isDisabled());
+});
+
+async function downloadPlan(page) {
+	const download = async selector => {
+		const [file] = await Promise.all([page.waitForEvent('download'), page.click(selector)]);
+		return readFileSync(await file.path(), 'utf8');
+	};
+
+	const plan = JSON.parse(await download('#save-plan'));
+	const xml = await download('#save-source');
+	return {xml, plan};
+}
+
+test('a browser plan for outlined strokes replays in Node and rejects source or bounds changes', async t => {
+	const page = await openSite(t, {}, 'playground/?example=atom');
+	await page.click('#edit-regions');
+	await page.click('[data-treatment="cutout"]');
+	await page.click('#region-done');
+	await page.waitForSelector('#valid:visible');
+	await page.click('[data-open="usage"]');
+	const {xml, plan} = await downloadPlan(page);
+	const {svg, report} = convert(xml, {plan});
+	t.assert.strictEqual(validate(svg).title, 'Atom');
+	t.assert.strictEqual(report.strategy, 'mixed');
+	t.assert.deepStrictEqual(report.regions[0].color, plan.regions[0].color);
+	t.assert.strictEqual(report.regions[1].strategy, 'union');
+	t.assert.throws(() => convert(xml + ' ', {plan}), Review);
+	plan.regions[0].box.x += 0.000001;
+	t.assert.throws(() => convert(xml, {plan}), Review);
+});
+
+test('Mixed and Custom let Launch keep its window while adjusting the flames', async t => {
+	const page = await openSite(t, {}, 'playground/?example=launch');
+	const code = async () => {
+		await page.waitForSelector('#valid:visible');
+		return page.textContent('#code');
+	};
+
+	const original = await code();
+	t.assert.match(await page.textContent('#recommendation'), /Auto chose mixed/u);
+	t.assert.match(await page.textContent('#region-summary'), /1 cutout · 1 layered gap/u);
+	await page.click('[data-mode="mixed"]');
+	t.assert.strictEqual(await code(), original);
+	t.assert.ok(await page.isHidden('#placement'));
+	await page.locator('#gap').fill('0.8');
+	const widened = await code();
+	t.assert.notStrictEqual(widened, original);
+	await page.click('[data-mode="auto"]');
+	await page.click('#edit-regions');
+	await page.waitForSelector('#region-done:enabled');
+	t.assert.strictEqual(await page.locator('#regions .region-result img:visible').count(), 4);
+	t.assert.strictEqual(await page.locator('#region-map path').count(), 2);
+	await page.click('#region-map path:last-child');
+	t.assert.strictEqual(await page.textContent('#region-title'), 'Region 2');
+	await page.selectOption('#region-gap select', 'centered');
+	await page.waitForSelector('#region-done:enabled');
+	t.assert.match(await page.textContent('#region-list'), /Centered gap/u);
+	await page.selectOption('#region-gap select', 'layered');
+	await page.locator('#region-width').fill('0.8');
+	await page.waitForSelector('#region-done:enabled');
+	const previewUrl = await page.getAttribute('#regions .region-result .art', 'src');
+	t.assert.strictEqual(decodeURIComponent(previewUrl.split(',', 2)[1]), widened);
+	await page.click('#region-done');
+	t.assert.strictEqual(await code(), widened);
+	await page.click('[data-mode="union"]');
+	t.assert.notStrictEqual(await code(), widened);
+	await page.click('[data-mode="custom"]');
+	t.assert.strictEqual(await code(), widened);
+
+	await page.click('[data-open="usage"]');
+	t.assert.match(await page.textContent('#cli'), /--plan plan.json/u);
+	t.assert.doesNotMatch(await page.textContent('#cli'), /--strategy|--gap|object Object/u);
+	const {xml, plan} = await downloadPlan(page);
+	t.assert.deepStrictEqual(plan.regions[0].color, ['#59dfff']);
+	t.assert.strictEqual(plan.regions[1].gap, 0.8);
+	t.assert.strictEqual(validate(convert(xml, {plan}).svg).title, 'Launch');
+	await page.keyboard.press('Escape');
+
+	await page.setViewportSize({width: 320, height: 740});
+	await page.click('#theme');
+	await page.click('#edit-regions');
+	await page.waitForSelector('#region-done:enabled');
+	t.assert.strictEqual(await page.inputValue('#region-width'), '0.8');
+	t.assert.ok(await page.locator('#regions').evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth));
+	await page.click('#region-list button:first-child');
+	await page.click('#region-cut [data-paint="#315bff"]');
+	t.assert.strictEqual(await page.getAttribute('#region-cut [aria-pressed="true"]', 'data-paint'), '#315bff');
+	await page.click('[data-treatment="auto"]');
+	t.assert.strictEqual(await page.getAttribute('#region-cut [aria-pressed="true"]', 'data-paint'), '#59dfff');
+	await page.click('#region-reset');
+	await page.click('#regions [data-close]');
+	t.assert.strictEqual(await code(), widened);
+	await page.click('#edit-regions');
+	await page.click('#region-reset');
+	await page.click('#region-done');
+	t.assert.strictEqual(await code(), original);
+	t.assert.ok(await page.isHidden('[data-mode="custom"]'));
+	await page.click('#edit-regions');
+	await page.click('[data-treatment="union"]');
+	await page.click('#region-done');
+	await code();
+	await page.locator('#samples button').first().click();
+	await code();
+	t.assert.ok(await page.isHidden('[data-mode="mixed"]'));
+	t.assert.ok(await page.isHidden('[data-mode="custom"]'));
+	await page.click('#edit-regions');
+	await page.waitForSelector('#region-done:enabled');
+	t.assert.ok(await page.isDisabled('[data-treatment="gap"]'));
+	t.assert.ok(await page.isDisabled('[data-treatment="cutout"]'));
 });
 
 test('Target keeps circular gaps and can return to Auto after manual adjustments', async t => {
@@ -653,7 +762,13 @@ test('overview compares real artwork and opens the selected icon in the playgrou
 
 	await checkExample('Layers', 'gap');
 	await page.click('.brand');
+	await checkExample('Launch', 'auto');
+	await page.click('.brand');
 	await checkExample('Atom', 'gap');
+	await page.click('#edit-regions');
+	await page.waitForSelector('#region-done:enabled');
+	t.assert.strictEqual(await page.locator('#region-list button').count(), 2);
+	await page.keyboard.press('Escape');
 	await page.click('.brand');
 	await checkExample('Cloud', 'union');
 	await page.click('.brand');
