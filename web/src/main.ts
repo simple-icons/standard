@@ -245,7 +245,8 @@ export function mountPlayground(root: HTMLElement) {
 		if (decisions) {
 			const counts = new Map<string, number>();
 			for (const region of decisions) {
-				const label = region.strategy === 'gap' ? region.gapMode + ' gap' : region.strategy;
+				const prefix = region.strategy === 'mixed' ? 'cutout + ' : '';
+				const label = 'gapMode' in region ? prefix + region.gapMode + ' gap' : region.strategy;
 				counts.set(label, (counts.get(label) ?? 0) + 1);
 			}
 

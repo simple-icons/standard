@@ -7,8 +7,10 @@ type Meta = NonNullable<Reply['meta']>;
 export type Custom = {plan: Plan; edited: Set<number>; gap: number};
 
 function summary(region: PlanRegion) {
-	if (region.strategy === 'gap') {
-		return (region.gapMode === 'layered' ? 'Layered' : 'Centered') + ' gap · ' + region.gap.toFixed(1);
+	if ('gap' in region) {
+		const placement = region.gapMode === 'layered' ? 'Layered' : 'Centered';
+		const label = region.strategy === 'mixed' ? 'Mixed' : placement + ' gap';
+		return label + ' · ' + region.gap.toFixed(1);
 	}
 
 	return region.strategy === 'union' ? 'Union' : 'Cutout';
@@ -105,8 +107,9 @@ export function regionEditor(root: HTMLElement, send: (request: RegionRequest) =
 		}, 70);
 	}
 
-	function drawPaints(region: Extract<PlanRegion, {strategy: 'cutout'}>) {
+	function drawPaints(region: Extract<PlanRegion, {strategy: 'cutout' | 'mixed'}>) {
 		const {color, paints} = region;
+		const maximum = paints.length - (region.strategy === 'mixed' ? 2 : 1);
 		const group = get('.paints');
 		const active = document.activeElement;
 		const index = active ? [...group.children].indexOf(active) : -1;
@@ -117,7 +120,7 @@ export function regionEditor(root: HTMLElement, send: (request: RegionRequest) =
 			button.disabled = isChosen && color.length === 1;
 			button.addEventListener('click', () => {
 				const next = isChosen ? color.filter(paint => paint !== key) : [...color, key];
-				update({...region, color: next.length === paints.length ? [key] : next});
+				update({...region, color: next.length > maximum ? [key] : next});
 			});
 			return button;
 		}));
@@ -139,20 +142,24 @@ export function regionEditor(root: HTMLElement, send: (request: RegionRequest) =
 		const isSingle = current.paints.length < 2;
 		for (const button of modes) {
 			const key = button.dataset.treatment;
+			button.hidden = key === 'mixed' && current.paints.length < 3;
 			button.disabled = isSingle && (key === 'cutout' || key === 'gap');
 			button.setAttribute('aria-pressed', String(key === (edited.has(selected) ? current.strategy : 'auto')));
 		}
 
 		get('#region-union').hidden = current.strategy !== 'union';
-		get('#region-cut').hidden = current.strategy !== 'cutout';
-		get('#region-gap').hidden = current.strategy !== 'gap';
-		if (current.strategy === 'gap') {
+		get('#region-cut').hidden = !('color' in current);
+		get('#region-hint').hidden = current.strategy !== 'mixed';
+		get('#region-gap').hidden = !('gap' in current);
+		if ('gap' in current) {
 			width.value = String(current.gap);
 			get('output').textContent = current.gap.toFixed(1);
 			placement.value = current.gapMode;
-		} else if (current.strategy === 'cutout') {
+		}
+
+		if ('color' in current) {
 			drawPaints(current);
-		} else {
+		} else if (current.strategy === 'union') {
 			get('#region-union').textContent = isSingle ? 'Cutout and Gap need at least two visible paints.' : 'Keep every paint in this region solid.';
 		}
 	}
@@ -203,17 +210,27 @@ export function regionEditor(root: HTMLElement, send: (request: RegionRequest) =
 		const current = draft.regions[selected];
 		const {id, paints, box} = current;
 		const base = {id, paints, box};
-		const existing = [current, recommended.regions[id]].find(region => region.strategy === strategy);
-		if (strategy === 'auto' || existing) {
-			update(existing);
+		if (strategy === 'auto') {
+			update();
 		} else if (strategy === 'union') {
 			update({...base, strategy});
-		} else if (strategy === 'cutout') {
-			update({...base, strategy, color: [paints[0]]});
 		} else {
-			update({
-				...base, strategy: 'gap', gapMode: 'layered', gap: request.gap,
-			});
+			const choices = [current, recommended.regions[id]];
+			const color = choices.find(region => 'color' in region)?.color ?? [paints[0]];
+			const spacing = choices.find(region => 'gap' in region);
+			const gap = spacing?.gap ?? request.gap;
+			const gapMode = spacing?.gapMode ?? 'layered';
+			if (strategy === 'cutout') {
+				update({...base, strategy, color});
+			} else if (strategy === 'mixed') {
+				update({
+					...base, strategy, gap, gapMode, color: color.slice(0, paints.length - 2),
+				});
+			} else {
+				update({
+					...base, strategy: 'gap', gapMode, gap,
+				});
+			}
 		}
 	}
 
@@ -225,7 +242,7 @@ export function regionEditor(root: HTMLElement, send: (request: RegionRequest) =
 
 	function changeGap() {
 		const region = draft.regions[selected];
-		if (region.strategy === 'gap') {
+		if ('gap' in region) {
 			update({...region, gap: width.valueAsNumber, gapMode: placement.value === 'centered' ? 'centered' : 'layered'});
 		}
 	}

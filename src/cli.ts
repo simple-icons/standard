@@ -35,7 +35,8 @@ Conversion options
   --gap WIDTH     Gap in 24-unit output coordinates for auto, gap or mixed
   --gap-mode centered|layered  (with --strategy gap)
 
-Mixed chooses paints and gap placements per connected region.
+Mixed combines cutouts and gaps within or across connected regions.
+Use --gap for a shared width or edit a plan to choose local paints and gaps.
 Analyze writes an editable JSON plan. Apply it to the same source with --plan.
 Omit strategy, color and gap options when using a plan.
 

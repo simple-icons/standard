@@ -47,7 +47,7 @@ After `npm ci`, run `npm run dev -w web` and open the printed URL. Select Playgr
 
 The playground runs conversions in a module worker and uses `reference` from [Singlepath](https://github.com/LitoMore/singlepath) for the original preview. Import from `singlepath` in both the worker and the shared API. Vite selects the browser build, which bundles its WebAssembly modules and releases native paths automatically.
 
-Keep the root and web workspace versions of Singlepath in sync. The region editor uses Standard's `analyze` and `convert` wrappers so plans use the same strict fit as the CLI. Test `/playground/?example=launch` for Mixed, local edits and JSON replay. The editor matches the solid silhouette to source bounds because the output area order can differ from the plan's region IDs.
+Keep the root and web workspace versions of Singlepath in sync. The region editor uses Standard's `analyze` and `convert` wrappers so plans use the same strict fit as the CLI. Test Mixed in one region with `/playground/?example=ladybug` and across regions with `/playground/?example=launch`. Check that local cutout paints, gap placement and width survive JSON replay. The editor matches the solid silhouette to source bounds because the output area order can differ from the plan's region IDs.
 
 Use Atom to test replaying a browser plan in Node.js. The two engines can compute slightly different bounds for outlined strokes. If Singlepath reports a changed region after verifying the source and layout checksum, Standard retries with local bounds only when IDs and paint keys match and the differences are within 0.001% of each region's longest side. Recheck that diagnostic and the stale-plan tests when upgrading Singlepath.
 

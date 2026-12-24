@@ -6,11 +6,13 @@
 
 A toolbar might use a Lucide camera, a Tabler pencil and a custom logo. Each SVG can have different strokes, fills and viewBox dimensions. Convert them once, then render all three with the same component. Set `fill="currentColor"` on the component and each icon follows the text color.
 
-The converter uses [Singlepath](https://github.com/LitoMore/singlepath) to turn strokes into filled outlines. For multicolor icons, Auto compares Union, Cutout, Gap and, when available, Mixed. Mixed can open a hole in one region and separate layers in another. You can [override the choice](references/strategies.md) to preserve specific details. The validator can check a whole icon set in CI without rewriting any files.
+The converter uses [Singlepath](https://github.com/LitoMore/singlepath) to turn strokes into filled outlines. For multicolor icons, Auto compares Union, Cutout, Gap and, when available, Mixed. Mixed can combine cutouts and gaps in the same region or apply different treatments to separate regions. You can [override the choice](references/strategies.md) to preserve specific details. The validator can check a whole icon set in CI without rewriting any files.
 
 ## Try the playground
 
 [Open the playground](https://standard.simpleicons.org/playground/) or [run it locally](CONTRIBUTING.md#playground) to try **Bloom**, the example on the cover. Choose **Areas** and hover over a number to highlight its petal. Change **Order** to see how the petals are numbered, or choose **Color areas** to [recolor individual petals](references/integration.md#recoloring) in a separate export.
+
+Open [Ladybug](https://standard.simpleicons.org/playground/?example=ladybug) and choose **Edit regions**. The head and wings form one region. Widen the gap between the wings and watch all six spots stay open.
 
 Try [Launch](https://standard.simpleicons.org/playground/?example=launch). Choose **Edit regions**, select the flames and set **Gap width** to 0.8. The window stays transparent. Choose **Done** to compare **Custom** with the automatic result or download the edited SVG.
 

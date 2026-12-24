@@ -94,7 +94,7 @@
 	flex: 1;
 	padding-inline: 4px;
 }
-#region-auto, #region-union {
+#region-auto, #region-union, #region-hint {
 	color: var(--sub);
 	font-size: 12px;
 }
@@ -112,6 +112,9 @@
 }
 #region-cut .paints {
 	margin-top: 6px;
+}
+#region-cut button:disabled {
+	opacity: 1;
 }
 #regions .actions {
 	justify-content: flex-end;

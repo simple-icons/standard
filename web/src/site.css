@@ -802,6 +802,13 @@ a.button {
 	}
 }
 @media (max-width: 540px) {
+	.comparison figcaption {
+		flex-direction: column;
+	}
+	#caption {
+		border-left: 0;
+		padding-left: 0;
+	}
 	nav {
 		justify-content: space-between;
 		gap: 0;

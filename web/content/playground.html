@@ -184,7 +184,7 @@
 						type="button"
 						data-mode="mixed"
 						hidden
-						title="Choose a treatment for each region"
+						title="Combine cutouts and gaps within or across regions"
 					>
 						<i data-tool-icon="blend"></i>Mixed
 					</button>
@@ -383,10 +383,11 @@ tabindex="0"
 				<button type="button" data-treatment="union">Union</button>
 				<button type="button" data-treatment="cutout">Cutout</button>
 				<button type="button" data-treatment="gap">Gap</button>
+				<button type="button" data-treatment="mixed">Mixed</button>
 			</div>
 			<div id="region-union"></div>
 			<div id="region-cut">
-				Cutout paints
+				Cutout paints <span id="region-hint">· Keep at least two for Gap</span>
 				<div
 					class="paints"
 					aria-label="Region cutout paints"
@@ -547,7 +548,7 @@ tabindex="0"
 	</p>
 	<h3>Icon credits</h3>
 	<p>
-		The Iconify logo comes from Simple Icons. The examples and interface use icons from Lucide, Tabler and Phosphor. Launch comes from Singlepath.
+		The Iconify logo comes from Simple Icons. The examples and interface use icons from Lucide, Tabler and Phosphor. Launch and Ladybug come from Singlepath.
 	</p>
 	<details>
 		<summary>Licenses</summary>

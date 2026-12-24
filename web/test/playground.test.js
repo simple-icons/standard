@@ -150,6 +150,47 @@ test('a browser plan for outlined strokes replays in Node and rejects source or 
 	t.assert.throws(() => convert(xml, {plan}), Review);
 });
 
+test('Ladybug combines cutout paints and gap settings in one editable region', async t => {
+	const page = await openSite(t, {viewport: {width: 320, height: 740}}, 'playground/?example=ladybug');
+	await page.waitForSelector('#valid:visible');
+	const original = await page.textContent('#code');
+	t.assert.match(await page.textContent('#region-summary'), /1 cutout \+ layered gap/u);
+	await page.click('#edit-regions');
+	await page.waitForSelector('#region-done:enabled');
+	t.assert.strictEqual(await page.locator('#region-list button').count(), 1);
+	t.assert.match(await page.textContent('#region-auto'), /Mixed/u);
+	t.assert.ok(await page.locator('#regions').evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth));
+	const selected = page.locator('#region-cut [aria-pressed="true"]');
+	t.assert.strictEqual(await selected.getAttribute('data-paint'), '#1c203c');
+	t.assert.strictEqual(await page.inputValue('#region-gap select'), 'layered');
+	await page.click('[data-treatment="cutout"]');
+	t.assert.ok(await page.isHidden('#region-gap'));
+	await page.click('#region-cut [data-paint="#303861"]');
+	await page.click('[data-treatment="mixed"]');
+	t.assert.strictEqual(await selected.count(), 2);
+	await page.click('#region-cut [data-paint="#ff6042"]');
+	t.assert.strictEqual(await selected.getAttribute('data-paint'), '#ff6042');
+	await page.click('[data-treatment="auto"]');
+	t.assert.strictEqual(await selected.getAttribute('data-paint'), '#1c203c');
+	await page.click('[data-treatment="gap"]');
+	t.assert.ok(await page.isHidden('#region-cut'));
+	await page.selectOption('#region-gap select', 'centered');
+	await page.locator('#region-width').fill('0.8');
+	await page.click('[data-treatment="mixed"]');
+	await page.click('#region-done');
+	await page.waitForSelector('#valid:visible');
+	t.assert.notStrictEqual(await page.textContent('#code'), original);
+	t.assert.match(await page.textContent('#region-summary'), /1 cutout \+ centered gap/u);
+	await page.click('[data-open="usage"]');
+	const {xml, plan} = await downloadPlan(page);
+	const [region] = plan.regions;
+	t.assert.strictEqual(region.strategy, 'mixed');
+	t.assert.deepStrictEqual(region.color, ['#1c203c']);
+	t.assert.strictEqual(region.gap, 0.8);
+	t.assert.strictEqual(region.gapMode, 'centered');
+	t.assert.strictEqual(validate(convert(xml, {plan}).svg).title, 'Ladybug');
+});
+
 test('Mixed and Custom let Launch keep its window while adjusting the flames', async t => {
 	const page = await openSite(t, {}, 'playground/?example=launch');
 	const code = async () => {
@@ -172,6 +213,7 @@ test('Mixed and Custom let Launch keep its window while adjusting the flames', a
 	t.assert.strictEqual(await page.locator('#regions .region-result img:visible').count(), 4);
 	t.assert.strictEqual(await page.locator('#region-map path').count(), 2);
 	await page.click('#region-map path:last-child');
+	t.assert.ok(await page.isHidden('[data-treatment="mixed"]'));
 	t.assert.strictEqual(await page.textContent('#region-title'), 'Region 2');
 	await page.selectOption('#region-gap select', 'centered');
 	await page.waitForSelector('#region-done:enabled');
@@ -763,6 +805,8 @@ test('overview compares real artwork and opens the selected icon in the playgrou
 	await checkExample('Layers', 'gap');
 	await page.click('.brand');
 	await checkExample('Launch', 'auto');
+	await page.click('.brand');
+	await checkExample('Ladybug', 'auto');
 	await page.click('.brand');
 	await checkExample('Atom', 'gap');
 	await page.click('#edit-regions');

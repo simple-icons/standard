@@ -386,12 +386,12 @@ h1 {
 	font-weight: 520;
 }
 #samples {
-	gap: 8px;
+	gap: 6px;
 }
 #samples button,
 .swatch {
-	width: 39px;
-	height: 39px;
+	width: 36px;
+	height: 36px;
 	border-radius: 9px;
 	border: 1px solid var(--line);
 	background: #fff;
@@ -415,7 +415,7 @@ h1 {
 	gap: 2px;
 }
 .segments button {
-	padding: 0 13px;
+	padding: 0 11px;
 	gap: 7px;
 	height: 32px;
 	border-radius: 7px;
@@ -809,7 +809,7 @@ summary {
 		display: none;
 	}
 }
-@media (max-width: 1040px) {
+@media (max-width: 1120px) {
 	.strategy > span,
 	.examples > span {
 		display: none;

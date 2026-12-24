@@ -80,6 +80,30 @@ test('Mixed preserves the window and separates the flames with an editable plan'
 	t.assert.throws(() => convert(colors, {title: 'Ring', strategy: 'mixed'}), Review);
 });
 
+test('Mixed opens six spots and separates the wings in one Ladybug region', t => {
+	const source = readFileSync('fixtures/ladybug.svg', 'utf8');
+	const auto = convert(source);
+	t.assert.strictEqual(auto.report.strategy, 'mixed');
+	t.assert.strictEqual(auto.report.gap, 0.5);
+	const plan = analyze(source);
+	t.assert.strictEqual(plan.regions.length, 1);
+	const [region] = plan.regions;
+	t.assert.strictEqual(region.strategy, 'mixed');
+	t.assert.deepStrictEqual(region.color, ['#1c203c']);
+	t.assert.strictEqual(region.gapMode, 'layered');
+	t.assert.strictEqual(region.gap, auto.report.gap);
+	t.assert.strictEqual(convert(source, {plan}).svg, auto.svg);
+	region.gap = 0.8;
+	const edited = convert(source, {plan});
+	t.assert.strictEqual(edited.svg, convert(source, {strategy: 'mixed', gap: 0.8}).svg);
+	t.assert.notStrictEqual(edited.svg, auto.svg);
+	t.assert.strictEqual(validate(edited.svg).title, 'Ladybug');
+	// The head has one contour. Each wing has an outline and three holes.
+	t.assert.deepStrictEqual(splitAreas(edited.path).map(area => area.match(/M/gu).length).toSorted((a, b) => a - b), [1, 4, 4]);
+	region.color = region.paints.slice(1);
+	t.assert.throws(() => convert(source, {plan}), Review);
+});
+
 test('CLI writes a plan once and replays local edits on the original file', t => {
 	const root = workspace(t);
 	const source = path.join(root, 'shuttle.svg');

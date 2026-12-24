@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Ladybug</title>
+  <path fill="#303861" d="M35 23Q32 14 26 10L29 7Q36 12 39 21H61Q64 12 71 7L74 10Q68 14 65 23Z"/>
+  <circle fill="#303861" cx="27" cy="8" r="4"/>
+  <circle fill="#303861" cx="73" cy="8" r="4"/>
+  <circle fill="#303861" cx="50" cy="33" r="22"/>
+  <path fill="#ff4438" d="M50 28C74 28 93 40 93 60C93 81 75 97 55 97C51 97 50 94 50 90C50 94 49 97 45 97C25 97 7 81 7 60C7 40 26 28 50 28Z"/>
+  <path fill="#ff6042" d="M50 28C74 28 93 40 93 60C93 81 75 97 55 97C51 97 50 94 50 90Z"/>
+  <circle fill="#1c203c" cx="34" cy="46" r="6.4"/>
+  <circle fill="#1c203c" cx="21" cy="63" r="6.8"/>
+  <circle fill="#1c203c" cx="36" cy="79" r="7.5"/>
+  <circle fill="#1c203c" cx="66" cy="46" r="6.4"/>
+  <circle fill="#1c203c" cx="79" cy="63" r="6.8"/>
+  <circle fill="#1c203c" cx="64" cy="79" r="7.5"/>
+</svg>

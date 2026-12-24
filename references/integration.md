@@ -48,13 +48,15 @@ import {analyze, convert, validate} from 'simple-icons-standard';
 const source = await readFile('launch.svg', 'utf8');
 const plan = analyze(source);
 const flames = plan.regions.find(region => region.paints.includes('#ff502e'));
-if (flames?.strategy === 'gap') {
+if (flames && 'gap' in flames) {
   flames.gap = 0.8;
 }
 const {svg, report} = convert(source, {plan});
 validate(svg);
 console.log(report.regions);
 ```
+
+The `'gap' in region` check covers both Gap and Mixed. For [Ladybug](../fixtures/ladybug.svg), the only region uses `strategy: 'mixed'`. Changing its `gap` widens the seams while its `color` array keeps the spots transparent.
 
 The package exports the TypeScript types `Plan` and `PlanRegion`. Save plans as JSON and reuse the exact source. See [plan fields and CLI replay](strategies.md#edit-a-conversion-plan). To let Mixed choose all local treatments with a shared width, use `convert(source, {strategy: 'mixed', gap: 0.8})`.
 

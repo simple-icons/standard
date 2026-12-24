@@ -39,9 +39,14 @@ import areas from './camera.svg?singlepath&amp;areas';</pre>
   gap: 0.5,
   gapMode: 'layered',
 });</pre>
-<p>Mixed is available when separate multicolor regions need different treatments or gap placements. Try <a href="/playground/?example=launch">Launch</a>. Cutout opens the window and Layered Gap separates the flames. Use <code>--strategy mixed --gap 0.8</code> for a shared width. Mixed chooses its own paints and placements.</p>
+<p>Mixed can combine Cutout and Gap in one region or choose different treatments for separate regions. Use <code>--strategy mixed --gap 0.8</code> to set a shared width. Mixed chooses the paints and gap placements.</p>
+<ul>
+	<li>In <a href="/playground/?example=ladybug">Ladybug</a>, one region uses both treatments. Cutout opens six spots, then Layered Gap separates the head and wings.</li>
+	<li>In <a href="/playground/?example=launch">Launch</a>, Cutout opens the rocket window in one region and Layered Gap separates the flames in another.</li>
+</ul>
 <h2 id="regions">Edit regions</h2>
-<p>In the playground, choose <strong>Edit regions</strong> on the original. Select the flames, set <strong>Gap width</strong> to 0.8 and choose <strong>Done</strong>. Compare <strong>Custom</strong> with other strategies. Use <strong>Use these settings in code</strong> to save the source and plan before changing icons or leaving the page.</p>
+<p>Open <a href="/playground/?example=ladybug">Ladybug</a> and choose <strong>Edit regions</strong>. Select <strong>Mixed</strong>, keep the spot paint selected and set <strong>Gap width</strong> to 0.8. Choose <strong>Done</strong> to compare <strong>Custom</strong> with the automatic result. Open <strong>Use these settings in code</strong> to save the source and plan before changing icons or leaving the page.</p>
+<p>Mixed appears in the editor for regions with at least three paints. In a plan, set the region’s <code>strategy</code> to <code>mixed</code>. Choose one or more local paint keys for the <code>color</code> array, leaving at least two paints for Gap. Set <code>gapMode</code> to <code>layered</code> or <code>centered</code> and <code>gap</code> to a width greater than 0 and less than 24.</p>
 <p>To start from a local file, generate a JSON plan and edit the treatment of a region. Keep the original SVG text, the plan’s source key and top-level strategy, and each region’s ID, bounds and paints intact.</p>
 <pre>npx simple-icons-standard analyze icon.svg -o plan.json
 # Edit plan.json, then apply the plan
@@ -50,14 +55,15 @@ npx simple-icons-standard validate edited.svg</pre>
 <p>Use <code>--plan</code> with a single SVG and omit global strategy, paint and gap options. In Node.js, <code>analyze</code> returns the same editable plan. For example, widen all gaps while keeping the recommended placement in each region.</p>
 <pre>import {analyze, convert} from 'simple-icons-standard';
 
-const plan = analyze(source, {title: 'Launch'});
+const plan = analyze(source, {title: 'Ladybug'});
 for (const region of plan.regions) {
-  if (region.strategy === 'gap') {
+  if ('gap' in region) {
     region.gap = 0.8;
   }
 }
 const {svg, report} = convert(source, {plan});</pre>
-<p>Read <code>report.regions</code> for the applied treatments. The package exports <code>Plan</code> and <code>PlanRegion</code> types. The Vite plugin accepts <code>simpleIcons({plan})</code> when all opted-in imports use that source. A plan edits connected regions of the original. One gap can turn a single region into multiple output areas.</p>
+<p>Read <code>report.regions</code> for the applied treatments. Both Gap and Mixed regions can have a width. If a region omits it, use the shared <code>report.gap</code>. A gap can split one source region into multiple output areas.</p>
+<p>The package exports <code>Plan</code> and <code>PlanRegion</code> types. The Vite plugin accepts <code>simpleIcons({plan})</code> when all opted-in imports use that source.</p>
 <h2 id="areas">Area order</h2>
 <p>To color disconnected regions separately, choose <strong>Areas</strong> in the <a href="/playground/">playground</a> or pass the validated path data to <code>splitAreas</code>. Each returned string describes one region, including its holes.</p>
 <p>Call <code>splitAreas(path)</code> for automatic ordering. To choose a different order, pass the canvas size followed by an options object.</p>
@@ -69,7 +75,7 @@ const areas = splitAreas(path, 24, {order: 'counterclockwise'});</pre>
 <p>See <a href="https://litomore.github.io/singlepath/#how-sorting-works">How sorting works</a> for an interactive walkthrough of the flower and grid examples.</p>
 <p>The splitter groups nested islands by their enclosing hole. The playground keeps each region’s color when you change the order. If your code assigns colors by index, check those assignments after reordering. Keep the <a href="/specification/#optional-areas">area export</a> separate from the standard SVG.</p>
 <h2 id="credits">Credits</h2>
-<p>The interface uses Lucide icons. The GitHub and Iconify marks come from Simple Icons. The examples include artwork from Lucide, Tabler and Phosphor. Singlepath supplies the Launch example and powers conversion.</p>
+<p>The interface uses Lucide icons. The GitHub and Iconify marks come from Simple Icons. The examples include artwork from Lucide, Tabler and Phosphor. Singlepath supplies the Launch and Ladybug examples and powers conversion.</p>
 <details>
 	<summary>Third-party licenses</summary>
 <pre><!-- licenses --></pre>
